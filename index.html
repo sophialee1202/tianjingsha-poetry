@@ -1,0 +1,2141 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>《天淨沙・秋思》詩境建構互動屋</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Noto Serif TC & Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Noto+Serif+TC:wght@600;700;900&display=swap" rel="stylesheet">
+    <!-- WordCloud2.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/wordcloud2.js/1.2.2/wordcloud2.min.js"></script>
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: #F4EFE6;
+            background-image: radial-gradient(#D5CBB8 1px, transparent 1px);
+            background-size: 20px 20px;
+            color: #2B2118;
+        }
+        .font-serif-tc {
+            font-family: 'Noto Serif TC', serif;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #F4EFE6;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #C7B9A5;
+            border-radius: 3px;
+        }
+        .fade-in {
+            animation: fadeIn 0.35s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .tab-active {
+            background-color: #3E3228;
+            color: #F7F3E8;
+            border-color: #3E3228;
+            box-shadow: 0 4px 10px rgba(62, 50, 40, 0.25);
+        }
+        .tab-inactive {
+            background-color: #EFE8DA;
+            color: #5C4D3C;
+            border-color: #D5C8B4;
+        }
+        .tab-inactive:hover {
+            background-color: #E5DBC8;
+        }
+        canvas {
+            max-width: 100%;
+            height: auto;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col relative">
+
+    <!-- 頂部導覽列 -->
+    <header class="bg-[#2B2118] text-[#F7F3E8] shadow-lg sticky top-0 z-40">
+        <div class="max-w-5xl mx-auto px-4 py-3 flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-full bg-[#8C6D46] flex items-center justify-center text-white font-serif-tc font-bold text-lg shadow shrink-0">
+                    曲
+                </div>
+                <div>
+                    <h1 class="font-serif-tc text-lg sm:text-xl font-bold tracking-wider">《天淨沙・秋思》詩境建構互動屋</h1>
+                    <p class="text-xs text-[#D5C8B4]">元・馬致遠｜四幕意象概念圖 × AI 繪圖提示詞 × 全班文字雲分析</p>
+                </div>
+            </div>
+
+            <!-- 角色模式切換按鈕 -->
+            <nav class="flex bg-[#3E3228] p-1 rounded-xl border border-[#5C4D3C]">
+                <button id="btn-mode-student" onclick="switchMode('student')" class="px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 bg-[#8C6D46] text-white shadow cursor-pointer">
+                    <i class="fa-solid fa-pen-nib"></i> 學生創作端
+                </button>
+                <button id="btn-mode-teacher" onclick="switchMode('teacher')" class="px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 text-[#D5C8B4] hover:text-white cursor-pointer">
+                    <i class="fa-solid fa-cloud"></i> 全班四幕文字雲牆
+                    <span id="class-count-badge" class="ml-1 px-2 py-0.5 text-xs rounded-full bg-[#2B2118] text-[#F3C677]">0</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- 全域提示訊息框 -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+    <!-- 主內容區 -->
+    <main class="flex-grow max-w-5xl w-full mx-auto px-4 py-5 relative z-10">
+
+        <!-- ==================== 模式一：學生創作端 ==================== -->
+        <div id="view-student" class="fade-in space-y-5">
+
+            <!-- 【首頁置頂】詩境概念圖任務卡（即時同步學生填寫的 15 個欄位） -->
+            <section class="bg-white rounded-3xl p-4 sm:p-6 shadow-sm border border-[#DFD5C5]">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+                    <div class="flex items-center gap-2">
+                        <span class="w-7 h-7 rounded-lg bg-[#8C6D46]/15 text-[#6E5230] flex items-center justify-center text-sm font-bold">圖</span>
+                        <div>
+                            <h2 class="font-serif-tc font-bold text-base sm:text-lg text-[#2B2118]">
+                                創作目標：完成自己的《天淨沙・秋思》詩境概念圖
+                            </h2>
+                            <p class="text-xs text-[#5C4D3C]">元・馬致遠：「枯藤老樹昏鴉，小橋流水人家，古道西風瘦馬。夕陽西下，斷腸人在天涯。」</p>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="openZoomModal()" class="px-3 py-1.5 bg-[#F5EFE6] hover:bg-[#EBE1D1] text-[#7A5C38] border border-[#D5C8B4] rounded-xl text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-magnifying-glass-plus"></i> 放大檢視
+                        </button>
+                        <button onclick="fillDemoData()" class="px-3 py-1.5 bg-white hover:bg-[#F7F3E8] text-[#5C4D3C] border border-[#C8B9A3] rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-wand-magic-sparkles text-[#8C6D46]"></i> 填入範例體驗
+                        </button>
+                        <button onclick="clearAllInputs()" class="px-3 py-1.5 bg-white hover:bg-red-50 text-red-700 border border-red-200 rounded-xl text-xs font-bold transition shadow-xs flex items-center gap-1.5 cursor-pointer">
+                            <i class="fa-solid fa-rotate-left"></i> 清空重填
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 動態水墨概念圖容器 -->
+                <div id="conceptMapContainer" onclick="openZoomModal()" class="relative w-full rounded-2xl overflow-hidden border-2 border-[#D5C7B2] bg-[#EAE0CE] shadow-inner cursor-zoom-in">
+                </div>
+
+                <!-- 圖片下方引導提示條 -->
+                <div class="mt-3 bg-[#FAF6F0] border border-[#E5DAC8] rounded-xl px-3.5 py-2.5 flex items-center gap-2.5">
+                    <span class="text-base shrink-0">✍️</span>
+                    <p class="text-xs sm:text-sm text-[#5C4938] leading-relaxed">
+                        在下方填入各景物與詩句給你的感受時，<strong>上方的概念圖會即時同步填入文字</strong>；完成四幕提示詞修正確認後，即可匯出作品並送出情緒詞至全班文字雲！
+                    </p>
+                </div>
+            </section>
+
+            <!-- 第一步：填寫創作者資料 -->
+            <section class="bg-white rounded-2xl p-5 shadow-sm border border-[#DFD5C5]">
+                <h3 class="font-bold text-base text-[#3E3228] mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-id-card text-[#8C6D46]"></i> 第一步：填寫創作者資料
+                </h3>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-[#5C4D3C] mb-1">班級座號</label>
+                        <input type="text" id="student-id" oninput="renderLiveConceptMap()" placeholder="例如：801-05" class="w-full px-4 py-2.5 rounded-xl border border-[#C8B9A3] focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-[#FAF8F5]">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-[#5C4D3C] mb-1">學生姓名</label>
+                        <input type="text" id="student-name" oninput="renderLiveConceptMap()" placeholder="請輸入你的姓名" class="w-full px-4 py-2.5 rounded-xl border border-[#C8B9A3] focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-[#FAF8F5]">
+                    </div>
+                </div>
+            </section>
+
+            <!-- 第二步：四幕意象與氛圍探索（含各幕提示詞產生、修正與確認） -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#DFD5C5]">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                    <h3 class="font-bold text-base text-[#3E3228] flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-[#8C6D46]"></i> 第二步：四幕意象與氛圍探索（點選分頁切換）
+                    </h3>
+                    <span id="completion-status" class="text-xs font-bold px-3 py-1 rounded-full bg-[#EFE8DA] text-[#5C4D3C]">
+                        已完成填寫：0 / 15 欄
+                    </span>
+                </div>
+
+                <!-- 四幕分頁按鈕 -->
+                <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 mb-6" id="scene-tabs">
+                    <button onclick="switchSceneTab(0)" id="tab-btn-0" class="tab-active p-3 rounded-xl border text-left transition cursor-pointer">
+                        <div class="text-xs opacity-80">第一幕・荒林</div>
+                        <div class="font-serif-tc font-bold text-base">枯藤老樹昏鴉</div>
+                    </button>
+                    <button onclick="switchSceneTab(1)" id="tab-btn-1" class="tab-inactive p-3 rounded-xl border text-left transition cursor-pointer">
+                        <div class="text-xs opacity-80">第二幕・溫馨反襯</div>
+                        <div class="font-serif-tc font-bold text-base">小橋流水人家</div>
+                    </button>
+                    <button onclick="switchSceneTab(2)" id="tab-btn-2" class="tab-inactive p-3 rounded-xl border text-left transition cursor-pointer">
+                        <div class="text-xs opacity-80">第三幕・旅途艱辛</div>
+                        <div class="font-serif-tc font-bold text-base">古道西風瘦馬</div>
+                    </button>
+                    <button onclick="switchSceneTab(3)" id="tab-btn-3" class="tab-inactive p-3 rounded-xl border text-left transition cursor-pointer">
+                        <div class="text-xs opacity-80">第四幕・點題抒情</div>
+                        <div class="font-serif-tc font-bold text-base">夕陽西下斷腸人</div>
+                    </button>
+                </div>
+
+                <!-- 動態渲染的表單內容區 -->
+                <div id="scene-form-container"></div>
+
+                <!-- 上一幕 / 下一幕 快速切換 -->
+                <div class="flex justify-between items-center mt-6 pt-4 border-t border-[#EFE8DA]">
+                    <button id="prev-scene-btn" onclick="changeSceneStep(-1)" class="px-4 py-2 rounded-xl bg-[#EFE8DA] hover:bg-[#E2D7C3] text-[#3E3228] font-bold text-sm transition disabled:opacity-40 cursor-pointer">
+                        <i class="fa-solid fa-arrow-left mr-1"></i> 上一幕
+                    </button>
+                    <div class="flex gap-1.5" id="step-dots">
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#3E3228]"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#D5C8B4]"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#D5C8B4]"></span>
+                        <span class="w-2.5 h-2.5 rounded-full bg-[#D5C8B4]"></span>
+                    </div>
+                    <button id="next-scene-btn" onclick="changeSceneStep(1)" class="px-4 py-2 rounded-xl bg-[#EFE8DA] hover:bg-[#E2D7C3] text-[#3E3228] font-bold text-sm transition cursor-pointer">
+                        下一幕 <i class="fa-solid fa-arrow-right ml-1"></i>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 第三步：生成概念圖、下載 JSON 與送出至全班文字雲 -->
+            <section class="bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-[#DFD5C5]">
+                <h3 class="font-bold text-base text-[#3E3228] mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-diagram-project text-[#8C6D46]"></i> 第三步：生成專屬概念圖與匯出成果
+                </h3>
+
+                <!-- 主操作列 -->
+                <div class="flex flex-wrap gap-3 mb-5">
+                    <button onclick="generateMindMap()" class="px-5 py-3 rounded-xl bg-[#3E3228] hover:bg-[#2B2118] text-white font-bold text-sm sm:text-base transition shadow-md flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-palette text-[#F3C677]"></i> 產生完整概念圖與四幕提示詞總覽
+                    </button>
+
+                    <button id="btn-submit-class" onclick="submitToClassCloud()" disabled class="px-5 py-3 rounded-xl bg-[#4A6B5D] hover:bg-[#385347] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-sm sm:text-base transition shadow-md flex items-center gap-2 cursor-pointer">
+                        <i class="fa-solid fa-paper-plane"></i> 確認送出情緒詞至全班文字雲
+                    </button>
+                </div>
+
+                <!-- 雙欄分組操作區 -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 mb-5">
+                    <div class="p-4 rounded-xl bg-[#FAF8F5] border border-[#D5C8B4]">
+                        <div class="text-xs font-bold text-[#5C4D3C] mb-2.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-image text-[#8C6D46]"></i> 概念圖（PNG 圖片）操作：
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="btn-download-img" onclick="downloadMindMapImage()" disabled class="px-4 py-2.5 rounded-xl bg-[#8C6D46] hover:bg-[#735837] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-download"></i> 1. 下載
+                            </button>
+                            <button id="btn-upload-img-gh" onclick="uploadImageToGitHub()" disabled class="px-4 py-2.5 rounded-xl bg-[#24292F] hover:bg-[#1B1F23] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-brands fa-github"></i> 2. 送出到 GitHub 的硬碟
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-4 rounded-xl bg-[#FAF8F5] border border-[#D5C8B4]">
+                        <div class="text-xs font-bold text-[#5C4D3C] mb-2.5 flex items-center gap-1.5">
+                            <i class="fa-solid fa-file-code text-[#5C4D3C]"></i> 概念圖文字（JSON 資料）操作：
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="btn-download-json" onclick="downloadStudentJSON()" disabled class="px-3.5 py-2.5 rounded-xl bg-[#5C4D3C] hover:bg-[#463A2D] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-file-arrow-down"></i> 1. 下載
+                            </button>
+                            <button id="btn-upload-json-gh" onclick="uploadJSONToGitHub()" disabled class="px-3.5 py-2.5 rounded-xl bg-[#24292F] hover:bg-[#1B1F23] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-brands fa-github"></i> 2. 送出到 GitHub 的硬碟
+                            </button>
+                            <button id="btn-both-json-gh" onclick="downloadAndUploadJSON()" disabled class="px-3.5 py-2.5 rounded-xl bg-[#6B5030] hover:bg-[#523C23] disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold text-xs sm:text-sm transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-cloud-arrow-up"></i> 3. 下載同時送出到 GitHub 的硬碟
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- GitHub 硬碟連線設定提示列 -->
+                <div class="mb-5 p-3 rounded-xl bg-[#EFE8DA]/70 border border-[#D5C8B4] flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                    <div class="flex items-center gap-2 text-[#5C4D3C]">
+                        <i class="fa-brands fa-github text-base text-[#2B2118]"></i>
+                        <span>GitHub 硬碟狀態：<strong id="gh-status-badge" class="text-amber-700">尚未設定 Token（請點右側按鈕設定）</strong></span>
+                    </div>
+                    <button onclick="toggleGitHubModal(true)" class="px-3 py-1.5 rounded-lg bg-white hover:bg-[#FAF8F5] text-[#3E3228] border border-[#C8B9A3] font-bold transition self-start sm:self-auto cursor-pointer">
+                        <i class="fa-solid fa-gear mr-1"></i> 設定 GitHub 硬碟連線
+                    </button>
+                </div>
+
+                <!-- 概念圖預覽畫布區 -->
+                <div id="mindmap-preview-wrapper" class="hidden">
+                    <div class="bg-[#F7F3E8] p-3 sm:p-4 rounded-2xl border-2 border-[#8C6D46] shadow-inner flex flex-col items-center">
+                        <canvas id="mindmap-canvas" class="rounded-xl shadow-md bg-[#F7F3E8]"></canvas>
+                        <p class="text-xs text-[#5C4D3C] mt-3">
+                            <i class="fa-solid fa-circle-info mr-1"></i> 提示：若已設定 GitHub 硬碟連線，上方按鈕會將概念圖 PNG 與研究紀錄 JSON 存進你指定的 GitHub 儲存庫資料夾！
+                        </p>
+                    </div>
+                </div>
+
+                <!-- 四幕 AI 繪圖提示詞總覽區 -->
+                <div id="all-prompts-summary-wrapper" class="hidden mt-6 pt-6 border-t-2 border-dashed border-[#D5C8B4] fade-in">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                        <h4 class="font-serif-tc text-lg font-bold text-[#2B2118] flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-[#8C6D46]"></i> 四幕 AI 繪圖提示詞總覽（準備前往生圖）
+                        </h4>
+                        <div class="flex flex-wrap gap-2">
+                            <button onclick="copyAllPromptsText()" class="px-3.5 py-1.5 rounded-xl bg-[#3E3228] hover:bg-[#2B2118] text-white font-bold text-xs transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-copy"></i> 一鍵複製四幕＋全曲提示詞
+                            </button>
+                            <a href="https://gemini.google.com/" target="_blank" rel="noopener noreferrer" class="px-3.5 py-1.5 rounded-xl bg-[#8C6D46] hover:bg-[#735837] text-white font-bold text-xs transition shadow flex items-center gap-1.5">
+                                <i class="fa-solid fa-arrow-up-right-from-square"></i> 開啟 Gemini 網頁
+                            </a>
+                        </div>
+                    </div>
+
+                    <div id="all-prompts-grid" class="grid grid-cols-1 md:grid-cols-2 gap-3 mb-4"></div>
+
+                    <!-- 整首元曲（1+2+3+4幕整合）總提示詞編輯與確認區 -->
+                    <div class="p-4 sm:p-5 rounded-2xl bg-[#FAF8F5] border-2 border-[#8C6D46] mb-3 shadow-sm">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                            <label class="font-serif-tc text-base font-bold text-[#2B2118] flex items-center gap-2">
+                                <i class="fa-solid fa-scroll text-[#8C6D46]"></i> 整首元曲《天淨沙・秋思》總提示詞（1～4 幕整合為一幅全圖）：
+                                <span id="full-poem-prompt-badge" class="text-xs font-sans px-2.5 py-0.5 rounded-full bg-[#EFE8DA] text-[#5C4D3C]">
+                                    待確認（可調整）
+                                </span>
+                            </label>
+                            <div class="flex flex-wrap gap-2">
+                                <button type="button" onclick="rebuildFullPoemPrompt()" class="px-3 py-1.5 rounded-xl bg-[#EFE8DA] hover:bg-[#E2D7C3] text-[#3E3228] border border-[#C8B9A3] font-bold text-xs transition flex items-center gap-1 cursor-pointer" title="重新依據第一～四幕已確認的提示詞整合排列">
+                                    <i class="fa-solid fa-arrows-rotate"></i> 重新依四幕意境整合
+                                </button>
+                                <button type="button" onclick="copyFullPoemPrompt()" class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FAF8F5] text-[#2B2118] border border-[#C8B9A3] font-bold text-xs transition flex items-center gap-1 cursor-pointer">
+                                    <i class="fa-solid fa-copy"></i> 複製整首詩提示詞
+                                </button>
+                            </div>
+                        </div>
+
+                        <p class="text-xs text-[#5C4D3C] mb-2">
+                            系統已將你前面四幕確認的提示詞，按照《天淨沙・秋思》「荒林起興 → 溫馨反襯 → 古道西風 → 夕陽斷腸」的長卷構圖順序整合排列，你可以自由修改後按確認：
+                        </p>
+
+                        <textarea id="full-poem-prompt-input" rows="5"
+                            oninput="handleFullPoemPromptEdit(this.value)"
+                            placeholder="系統將自動整合第 1～4 幕的提示詞於此，你也可以自行微調……"
+                            class="w-full px-4 py-3 rounded-xl border border-[#C8B9A3] focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-white text-sm leading-relaxed whitespace-pre-wrap"></textarea>
+
+                        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-[#5C4D3C]">※ 調整完成後請點擊右側按鈕確認整首元曲提示詞。</span>
+                            <button type="button" onclick="confirmFullPoemPrompt()" class="px-4 py-2 rounded-xl bg-[#385347] hover:bg-[#2A3F36] text-white font-bold text-xs transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-check-double"></i> 確認整首詩提示詞
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="p-3.5 rounded-xl bg-[#EFE6D5] border border-[#8C6D46] text-sm font-bold text-[#3E3228] flex items-center justify-center gap-2 text-center">
+                        <i class="fa-solid fa-lightbulb text-[#8C6D46] text-base"></i>
+                        <span>請同學複製提示詞到 Gemini 上產生圖片。</span>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ==================== 模式二：全班四幕文字雲牆 ==================== -->
+        <div id="view-teacher" class="hidden fade-in">
+            
+            <!-- 上傳與資料管理列 -->
+            <div class="bg-white rounded-2xl p-5 sm:p-6 mb-6 shadow-sm border border-[#DFD5C5]">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                    <div>
+                        <h3 class="font-serif-tc text-xl font-bold text-[#2B2118] flex items-center gap-2">
+                            <i class="fa-solid fa-cloud-sun text-[#8C6D46]"></i> 全班四幕意象情緒文字雲分析牆
+                        </h3>
+                        <p class="text-sm text-[#5C4D3C] mt-1">
+                            彙整全班同學概念圖中填寫的情緒詞（字體越大代表越多人有相同感受），亦可從 GitHub 硬碟或本地 JSON 載入。
+                        </p>
+                    </div>
+
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button onclick="fetchAllJSONFromGitHub()" class="px-4 py-2.5 rounded-xl bg-[#24292F] hover:bg-[#1B1F23] text-white font-bold text-sm transition shadow cursor-pointer flex items-center gap-2">
+                            <i class="fa-brands fa-github text-[#F3C677]"></i> 從 GitHub 硬碟載入全班 JSON
+                        </button>
+
+                        <label class="px-4 py-2.5 rounded-xl bg-[#3E3228] hover:bg-[#2B2118] text-white font-bold text-sm transition shadow cursor-pointer flex items-center gap-2">
+                            <i class="fa-solid fa-file-arrow-up text-[#F3C677]"></i> 批次上傳本地 JSON
+                            <input type="file" id="json-upload-input" accept=".json" multiple class="hidden" onchange="handleBatchJSONUpload(event)">
+                        </label>
+
+                        <button onclick="loadSampleClassData()" class="px-4 py-2.5 rounded-xl bg-[#EFE8DA] hover:bg-[#E2D7C3] text-[#3E3228] font-bold text-sm transition border border-[#C8B9A3] cursor-pointer">
+                            <i class="fa-solid fa-users-viewfinder mr-1"></i> 載入模擬全班資料 (15份)
+                        </button>
+
+                        <button onclick="exportMergedClassJSON()" class="px-4 py-2.5 rounded-xl bg-[#4A6B5D] hover:bg-[#385347] text-white font-bold text-sm transition shadow cursor-pointer">
+                            <i class="fa-solid fa-download mr-1"></i> 匯出全班彙整 JSON
+                        </button>
+
+                        <button onclick="resetClassCloudData()" class="px-3 py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-sm transition cursor-pointer" title="清空目前文字雲資料">
+                            <i class="fa-solid fa-trash-can"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 已收錄學生名單標籤列 -->
+                <div class="mt-4 pt-4 border-t border-[#EFE8DA]">
+                    <div class="text-xs font-bold text-[#5C4D3C] mb-2">
+                        目前收錄作品（共 <span id="total-submissions-text" class="text-[#8C6D46] text-sm">0</span> 份）：
+                    </div>
+                    <div id="student-chips-container" class="flex flex-wrap gap-2 max-h-24 overflow-y-auto">
+                        <span class="text-xs text-gray-400 italic">尚未收錄任何學生資料，請從「學生創作端」送出，或點擊右上角「批次上傳本地 JSON」。</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 四幕文字雲 2x2 展示網格 -->
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                
+                <!-- 第一幕文字雲 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-[#7A6248]/40 flex flex-col">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-[#EFE8DA]">
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#EFE6D5] text-[#5C4D3C]">第一幕・荒林</span>
+                            <h4 class="font-serif-tc font-bold text-lg text-[#3E3228] mt-1">枯藤老樹昏鴉</h4>
+                        </div>
+                        <span id="wc-count-1" class="text-xs text-[#7A6248] font-medium">詞彙數：0</span>
+                    </div>
+                    <div class="relative w-full h-72 bg-[#FAF8F5] rounded-xl overflow-hidden flex items-center justify-center border border-[#EFE8DA]">
+                        <canvas id="wc-canvas-1" width="540" height="300"></canvas>
+                        <div id="wc-empty-1" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 text-sm">
+                            <i class="fa-solid fa-feather-pointed text-2xl mb-1 opacity-50"></i>
+                            <span>等待第一幕意象文字匯入</span>
+                        </div>
+                    </div>
+                    <div id="wc-top-1" class="mt-2 text-xs text-[#5C4D3C] truncate">高頻關鍵詞：—</div>
+                </div>
+
+                <!-- 第二幕文字雲 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-[#4A6B5D]/40 flex flex-col">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-[#EFE8DA]">
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#E6ECE8] text-[#385347]">第二幕・溫馨反襯</span>
+                            <h4 class="font-serif-tc font-bold text-lg text-[#2E473D] mt-1">小橋流水人家</h4>
+                        </div>
+                        <span id="wc-count-2" class="text-xs text-[#4A6B5D] font-medium">詞彙數：0</span>
+                    </div>
+                    <div class="relative w-full h-72 bg-[#F7FAF8] rounded-xl overflow-hidden flex items-center justify-center border border-[#E6ECE8]">
+                        <canvas id="wc-canvas-2" width="540" height="300"></canvas>
+                        <div id="wc-empty-2" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 text-sm">
+                            <i class="fa-solid fa-water text-2xl mb-1 opacity-50"></i>
+                            <span>等待第二幕意象文字匯入</span>
+                        </div>
+                    </div>
+                    <div id="wc-top-2" class="mt-2 text-xs text-[#385347] truncate">高頻關鍵詞：—</div>
+                </div>
+
+                <!-- 第三幕文字雲 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-[#9C6644]/40 flex flex-col">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-[#EFE8DA]">
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F3E7DD] text-[#7F4F24]">第三幕・旅途艱辛</span>
+                            <h4 class="font-serif-tc font-bold text-lg text-[#6B3E1E] mt-1">古道西風瘦馬</h4>
+                        </div>
+                        <span id="wc-count-3" class="text-xs text-[#9C6644] font-medium">詞彙數：0</span>
+                    </div>
+                    <div class="relative w-full h-72 bg-[#FBF8F5] rounded-xl overflow-hidden flex items-center justify-center border border-[#F3E7DD]">
+                        <canvas id="wc-canvas-3" width="540" height="300"></canvas>
+                        <div id="wc-empty-3" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 text-sm">
+                            <i class="fa-solid fa-wind text-2xl mb-1 opacity-50"></i>
+                            <span>等待第三幕意象文字匯入</span>
+                        </div>
+                    </div>
+                    <div id="wc-top-3" class="mt-2 text-xs text-[#7F4F24] truncate">高頻關鍵詞：—</div>
+                </div>
+
+                <!-- 第四幕文字雲 -->
+                <div class="bg-white rounded-2xl p-4 shadow-sm border-2 border-[#8C4A3C]/40 flex flex-col">
+                    <div class="flex items-center justify-between mb-2 pb-2 border-b border-[#EFE8DA]">
+                        <div>
+                            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full bg-[#F4E4E0] text-[#7A3528]">第四幕・點題抒情</span>
+                            <h4 class="font-serif-tc font-bold text-lg text-[#6E2C20] mt-1">夕陽西下，斷腸人在天涯</h4>
+                        </div>
+                        <span id="wc-count-4" class="text-xs text-[#8C4A3C] font-medium">詞彙數：0</span>
+                    </div>
+                    <div class="relative w-full h-72 bg-[#FCF7F6] rounded-xl overflow-hidden flex items-center justify-center border border-[#F4E4E0]">
+                        <canvas id="wc-canvas-4" width="540" height="300"></canvas>
+                        <div id="wc-empty-4" class="absolute inset-0 flex flex-col items-center justify-center text-gray-400 text-sm">
+                            <i class="fa-solid fa-sun text-2xl mb-1 opacity-50"></i>
+                            <span>等待第四幕意象文字匯入</span>
+                        </div>
+                    </div>
+                    <div id="wc-top-4" class="mt-2 text-xs text-[#7A3528] truncate">高頻關鍵詞：—</div>
+                </div>
+
+            </div>
+        </div>
+    </main>
+
+    <!-- 頁尾 -->
+    <footer class="bg-[#EFE8DA]/90 border-t border-[#D5C8B4] py-4 text-center text-xs text-[#5C4D3C] relative z-10">
+        《天淨沙・秋思》四幕詩境建構與意象分析互動學習平台｜支援即時概念圖同步、四幕 AI 提示詞修正確認、GitHub 雲端存檔與全班文字雲統計
+    </footer>
+
+    <!-- 點擊放大檢視即時概念圖彈窗 -->
+    <div id="zoomModal" class="fixed inset-0 bg-black/85 backdrop-blur-sm z-50 hidden flex-col items-center justify-center p-4" onclick="closeZoomModal()">
+        <div class="w-full max-w-4xl flex justify-between items-center text-white mb-2.5">
+            <span class="text-xs sm:text-sm font-bold">《天淨沙・秋思》詩境建構概念圖（即時預覽）</span>
+            <div class="flex items-center gap-2">
+                <button onclick="event.stopPropagation(); downloadLiveSvgPNG()" class="px-3 py-1.5 bg-[#8C6D46] hover:bg-[#735837] rounded-lg text-xs font-bold cursor-pointer">📥 直接下載概念圖</button>
+                <button onclick="closeZoomModal()" class="px-3 py-1.5 bg-white/20 hover:bg-white/30 rounded-lg text-xs cursor-pointer">✕ 關閉</button>
+            </div>
+        </div>
+        <div id="zoomModalSvgContainer" class="w-full max-w-4xl bg-[#E8DEC8] rounded-xl overflow-hidden shadow-2xl" onclick="event.stopPropagation()">
+        </div>
+        <p class="text-white/70 text-xs mt-2.5">點擊黑色空白處即可關閉預覽</p>
+    </div>
+
+    <!-- GitHub 硬碟連線設定彈窗 -->
+    <div id="github-modal" class="fixed inset-0 bg-black/50 z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border-2 border-[#8C6D46] fade-in">
+            <div class="flex items-center justify-between pb-3 mb-4 border-b border-[#EFE8DA]">
+                <h3 class="font-serif-tc text-lg font-bold text-[#2B2118] flex items-center gap-2">
+                    <i class="fa-brands fa-github"></i> 設定 GitHub 硬碟（儲存庫）連線
+                </h3>
+                <button onclick="toggleGitHubModal(false)" class="text-gray-400 hover:text-gray-700 text-lg cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="space-y-3 text-sm">
+                <p class="text-xs text-[#5C4D3C] bg-[#FAF8F5] p-3 rounded-xl border border-[#DFD5C5] leading-relaxed">
+                    <strong>教師設定說明：</strong>請填寫你的 GitHub 帳號、儲存庫名稱，以及具備 <code>repo</code>（或 Fine-grained <code>Contents: Read & Write</code>）權限的 Personal Access Token。設定後會儲存在瀏覽器中，亦可產生「內含設定的專屬連結」分享給學生免手動輸入。
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#3E3228] mb-1">GitHub 帳號 (Owner) *</label>
+                        <input type="text" id="gh-owner" placeholder="例如：teacher-wang" class="w-full px-3 py-2 rounded-xl border border-[#C8B9A3] bg-[#FAF8F5] text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#3E3228] mb-1">儲存庫名稱 (Repo) *</label>
+                        <input type="text" id="gh-repo" placeholder="例如：tianjingsha-poetry" class="w-full px-3 py-2 rounded-xl border border-[#C8B9A3] bg-[#FAF8F5] text-sm">
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-[#3E3228] mb-1">分支名稱 (Branch)</label>
+                        <input type="text" id="gh-branch" value="main" placeholder="main" class="w-full px-3 py-2 rounded-xl border border-[#C8B9A3] bg-[#FAF8F5] text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-[#3E3228] mb-1">存放資料夾路徑 (Folder)</label>
+                        <input type="text" id="gh-folder" value="student_works" placeholder="student_works" class="w-full px-3 py-2 rounded-xl border border-[#C8B9A3] bg-[#FAF8F5] text-sm">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-bold text-[#3E3228] mb-1">GitHub Access Token (PAT) *</label>
+                    <input type="password" id="gh-token" placeholder="ghp_xxxxxxxxxxxx 或 github_pat_xxxx" class="w-full px-3 py-2 rounded-xl border border-[#C8B9A3] bg-[#FAF8F5] text-sm">
+                </div>
+            </div>
+
+            <div class="mt-5 pt-4 border-t border-[#EFE8DA] flex flex-wrap justify-between items-center gap-2">
+                <button onclick="copyMagicShareLink()" class="px-3 py-2 rounded-xl bg-[#EFE8DA] hover:bg-[#E2D7C3] text-[#3E3228] font-bold text-xs transition cursor-pointer">
+                    <i class="fa-solid fa-link mr-1"></i> 複製免設定學生分享連結
+                </button>
+                <div class="flex gap-2">
+                    <button onclick="toggleGitHubModal(false)" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs cursor-pointer">取消</button>
+                    <button onclick="saveGitHubConfig()" class="px-4 py-2 rounded-xl bg-[#3E3228] hover:bg-[#2B2118] text-white font-bold text-xs shadow cursor-pointer">儲存連線設定</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. 四幕引導結構與狀態資料定義
+        // ==========================================
+        const SCENES_CONFIG = [
+            {
+                id: 1,
+                title: "第一幕：荒林",
+                poemLine: "枯藤老樹昏鴉",
+                guide: "請思考這三個景物各自帶給你什麼感覺？組合在一起又營造出什麼樣的畫面氣氛？",
+                themeColor: "#5C4D3C",
+                bgColor: "#EFE6D5",
+                items: [
+                    { key: "kuten", label: "1. 枯藤（意象含義／感受）", placeholder: "例如：乾枯纏繞、失去生機、束縛感……" },
+                    { key: "laoshu", label: "2. 老樹（意象含義／感受）", placeholder: "例如：蒼老孤寂、歷經滄桑、蕭瑟……" },
+                    { key: "hunya", label: "3. 昏鴉（意象含義／感受）", placeholder: "例如：黃昏歸巢、淒涼叫聲、孤單……" }
+                ],
+                overallKey: "scene1_overall",
+                overallLabel: "★ 第一幕整體含義與氣氛：",
+                overallPlaceholder: "綜合「枯藤、老樹、昏鴉」，你認為這一幕整體傳達了什麼氛圍或心境？"
+            },
+            {
+                id: 2,
+                title: "第二幕：溫馨反襯",
+                poemLine: "小橋流水人家",
+                guide: "這一幕的景物與第一幕截然不同。請寫下這三個景物的含義，並思考它們與遊子心境的「對比」。",
+                themeColor: "#385347",
+                bgColor: "#E6ECE8",
+                items: [
+                    { key: "xiaoqiao", label: "1. 小橋（意象含義／感受）", placeholder: "例如：連接彼此、鄉村日常、小巧安寧……" },
+                    { key: "liushui", label: "2. 流水（意象含義／感受）", placeholder: "例如：清澈流動、時間流逝、平靜……" },
+                    { key: "renjia", label: "3. 人家（意象含義／感受）", placeholder: "例如：炊煙裊裊、家人團聚、溫暖歸宿……" }
+                ],
+                overallKey: "scene2_overall",
+                overallLabel: "★ 第二幕整體含義與對比：",
+                overallPlaceholder: "「小橋流水人家」看起來很溫馨，為什麼放在這首詩裡反而讓遊子更難過？（樂景襯哀情）"
+            },
+            {
+                id: 3,
+                title: "第三幕：旅途艱辛",
+                poemLine: "古道西風瘦馬",
+                guide: "鏡頭轉回正在趕路的旅人身邊。請分析這三個景物如何刻畫旅途的處境。",
+                themeColor: "#7F4F24",
+                bgColor: "#F3E7DD",
+                items: [
+                    { key: "gudao", label: "1. 古道（意象含義／感受）", placeholder: "例如：荒涼漫長、人煙稀少、無盡頭的漂泊……" },
+                    { key: "xifeng", label: "2. 西風（意象含義／感受）", placeholder: "例如：秋風寒冷、蕭瑟刺骨、阻礙前行……" },
+                    { key: "shouma", label: "3. 瘦馬（意象含義／感受）", placeholder: "例如：疲憊不堪、長途跋涉、與主人同病相憐……" }
+                ],
+                overallKey: "scene3_overall",
+                overallLabel: "★ 第三幕整體含義與感受：",
+                overallPlaceholder: "綜合「古道、西風、瘦馬」，你感受到旅人正處於什麼樣的處境與心情？"
+            },
+            {
+                id: 4,
+                title: "第四幕：點題抒情",
+                poemLine: "夕陽西下，斷腸人在天涯",
+                guide: "全曲最後收束在時間與人物的情感爆發。請說明這兩句如何點出全曲主旨。",
+                themeColor: "#7A3528",
+                bgColor: "#F4E4E0",
+                items: [
+                    { key: "xiyang", label: "1. 夕陽西下（時間與意象感受）", placeholder: "例如：日落時分、一天將盡、歸期無望的焦慮……" },
+                    { key: "duanchang", label: "2. 斷腸人在天涯（人物與空間感受）", placeholder: "例如：極度悲傷、遠離故鄉、孤身漂泊天涯……" }
+                ],
+                overallKey: "scene4_overall",
+                overallLabel: "★ 全曲核心主旨與情感：",
+                overallPlaceholder: "整首《天淨沙・秋思》透過前面九個景物與最後兩句，最終想表達什麼核心情感？"
+            }
+        ];
+
+        let studentAnswers = {};
+        let scenePromptDrafts = { 1: "", 2: "", 3: "", 4: "" };
+        let sceneConfirmedPrompts = { 1: "", 2: "", 3: "", 4: "" };
+        let scenePromptConfirmedFlags = { 1: false, 2: false, 3: false, 4: false };
+        let fullPoemPromptDraft = "";
+        let fullPoemConfirmedPrompt = "";
+        let fullPoemPromptConfirmedFlag = false;
+        let currentTabIndex = 0;
+        let currentRecordJSON = null;
+        let classSubmissions = [];
+
+        // ==========================================
+        // 2. 初始化與介面切換邏輯
+        // ==========================================
+        window.onload = function () {
+            initGitHubConfig();
+            renderLiveConceptMap();
+            renderSceneForm(0);
+            updateCompletionCount();
+        };
+
+        function escapeXML(str) {
+            if (!str) return "";
+            return str.replace(/[<>&'"]/g, function (c) {
+                switch (c) {
+                    case "<": return "&lt;";
+                    case ">": return "&gt;";
+                    case "&": return "&amp;";
+                    case "'": return "&apos;";
+                    case '"': return "&quot;";
+                }
+            });
+        }
+
+        function formatBoxText(text, maxChars) {
+            if (!text || text.trim() === "") return null;
+            const clean = text.trim();
+            return clean.length > maxChars ? clean.substring(0, maxChars) + "…" : clean;
+        }
+
+        function splitTwoLines(text, lineMax) {
+            if (!text || text.trim() === "") return [];
+            const clean = text.trim();
+            if (clean.length <= lineMax) return [clean];
+            const line1 = clean.substring(0, lineMax);
+            const rest = clean.substring(lineMax);
+            const line2 = rest.length > lineMax ? rest.substring(0, lineMax) + "…" : rest;
+            return [line1, line2];
+        }
+
+        // 首頁置頂：動態產生包含學生即時填寫文字的 SVG 概念圖
+        function generateLiveConceptMapSVG() {
+            const sId = document.getElementById("student-id")?.value.trim() || "";
+            const sName = document.getElementById("student-name")?.value.trim() || "";
+            const authorLabel = (sId || sName) ? `創作者：${escapeXML(sId)} ${escapeXML(sName)}`.trim() : "";
+
+            const v1_1 = formatBoxText(studentAnswers.kuten, 8);
+            const v1_2 = formatBoxText(studentAnswers.laoshu, 8);
+            const v1_3 = formatBoxText(studentAnswers.hunya, 8);
+            const v1_sum = splitTwoLines(studentAnswers.scene1_overall, 14);
+
+            const v2_1 = formatBoxText(studentAnswers.xiaoqiao, 8);
+            const v2_2 = formatBoxText(studentAnswers.liushui, 8);
+            const v2_3 = formatBoxText(studentAnswers.renjia, 8);
+            const v2_sum = splitTwoLines(studentAnswers.scene2_overall, 14);
+
+            const v3_1 = formatBoxText(studentAnswers.gudao, 8);
+            const v3_2 = formatBoxText(studentAnswers.xifeng, 8);
+            const v3_3 = formatBoxText(studentAnswers.shouma, 8);
+            const v3_sum = splitTwoLines(studentAnswers.scene3_overall, 14);
+
+            const v4_1 = formatBoxText(studentAnswers.xiyang, 8);
+            const v4_2 = formatBoxText(studentAnswers.duanchang, 7);
+            const v4_sum = splitTwoLines(studentAnswers.scene4_overall, 17);
+
+            return `
+            <svg id="liveConceptSvg" viewBox="0 0 800 460" class="w-full h-auto block" xmlns="http://www.w3.org/2000/svg">
+                <rect width="800" height="460" fill="#E8DEC8"/>
+                <rect x="10" y="10" width="780" height="440" fill="none" stroke="#5C4D3C" stroke-width="2" opacity="0.6"/>
+                ${authorLabel ? `<text x="775" y="30" font-family="'Noto Sans TC', sans-serif" font-size="12" font-weight="700" fill="#6E5230" text-anchor="end">${authorLabel}</text>` : ""}
+
+                <text x="400" y="55" font-family="'Noto Serif TC', serif" font-size="34" font-weight="900" fill="#231D18" text-anchor="middle" letter-spacing="4">天淨沙・秋思</text>
+                <text x="400" y="82" font-family="'Noto Sans TC', sans-serif" font-size="15" font-weight="700" fill="#4A3E32" text-anchor="middle" letter-spacing="2">詩境建構與意象分析概念圖</text>
+
+                <path d="M400 245 C 380 180, 320 150, 260 135 M400 245 C 430 180, 480 150, 535 135 M400 245 C 370 300, 320 330, 265 345 M400 245 C 430 300, 480 330, 530 345" stroke="#3D3228" stroke-width="6" fill="none" stroke-linecap="round"/>
+                <circle cx="400" cy="245" r="56" fill="#F5EFE6" stroke="#3D3228" stroke-width="5"/>
+                <text x="400" y="238" font-family="'Noto Serif TC', serif" font-size="22" font-weight="900" fill="#231D18" text-anchor="middle">天淨沙</text>
+                <text x="400" y="266" font-family="'Noto Serif TC', serif" font-size="22" font-weight="900" fill="#231D18" text-anchor="middle">・秋思</text>
+
+                <!-- 第一幕：左上 -->
+                <text x="155" y="65" font-family="'Noto Serif TC', serif" font-size="18" font-weight="900" fill="#231D18" text-anchor="middle">第一幕：枯藤老樹昏鴉</text>
+                <rect x="40" y="82" width="145" height="28" rx="6" fill="${v1_1 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v1_1 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="101" font-size="12" font-weight="${v1_1 ? "700" : "400"}" fill="${v1_1 ? "#7A3E1D" : "#5C4D3C"}">${v1_1 ? escapeXML(v1_1) : "（意象感受：　　　）"}</text>
+                <text x="195" y="103" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">枯藤</text>
+
+                <rect x="40" y="118" width="145" height="28" rx="6" fill="${v1_2 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v1_2 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="137" font-size="12" font-weight="${v1_2 ? "700" : "400"}" fill="${v1_2 ? "#7A3E1D" : "#5C4D3C"}">${v1_2 ? escapeXML(v1_2) : "（意象感受：　　　）"}</text>
+                <text x="195" y="139" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">老樹</text>
+
+                <rect x="40" y="154" width="145" height="28" rx="6" fill="${v1_3 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v1_3 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="173" font-size="12" font-weight="${v1_3 ? "700" : "400"}" fill="${v1_3 ? "#7A3E1D" : "#5C4D3C"}">${v1_3 ? escapeXML(v1_3) : "（意象感受：　　　）"}</text>
+                <text x="195" y="175" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">昏鴉</text>
+
+                <rect x="40" y="192" width="195" height="48" rx="6" fill="${v1_sum.length ? "#FFFDF9" : "#F7F2E8"}" stroke="${v1_sum.length ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="207" font-size="11" font-weight="bold" fill="#3D3228">第一幕整體含義與氣氛：</text>
+                ${v1_sum[0] ? `<text x="48" y="221" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v1_sum[0])}</text>` : ""}
+                ${v1_sum[1] ? `<text x="48" y="234" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v1_sum[1])}</text>` : ""}
+
+                <!-- 第二幕：右上 -->
+                <text x="645" y="65" font-family="'Noto Serif TC', serif" font-size="18" font-weight="900" fill="#231D18" text-anchor="middle">第二幕：小橋流水人家</text>
+                <text x="550" y="103" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">小橋</text>
+                <rect x="600" y="82" width="155" height="28" rx="6" fill="${v2_1 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v2_1 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="608" y="101" font-size="12" font-weight="${v2_1 ? "700" : "400"}" fill="${v2_1 ? "#7A3E1D" : "#5C4D3C"}">${v2_1 ? escapeXML(v2_1) : "（意象感受：　　　）"}</text>
+
+                <text x="550" y="139" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">流水</text>
+                <rect x="600" y="118" width="155" height="28" rx="6" fill="${v2_2 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v2_2 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="608" y="137" font-size="12" font-weight="${v2_2 ? "700" : "400"}" fill="${v2_2 ? "#7A3E1D" : "#5C4D3C"}">${v2_2 ? escapeXML(v2_2) : "（意象感受：　　　）"}</text>
+
+                <text x="550" y="175" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">人家</text>
+                <rect x="600" y="154" width="155" height="28" rx="6" fill="${v2_3 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v2_3 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="608" y="173" font-size="12" font-weight="${v2_3 ? "700" : "400"}" fill="${v2_3 ? "#7A3E1D" : "#5C4D3C"}">${v2_3 ? escapeXML(v2_3) : "（意象感受：　　　）"}</text>
+
+                <rect x="555" y="192" width="200" height="48" rx="6" fill="${v2_sum.length ? "#FFFDF9" : "#F7F2E8"}" stroke="${v2_sum.length ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="563" y="207" font-size="11" font-weight="bold" fill="#3D3228">第二幕整體含義與對比：</text>
+                ${v2_sum[0] ? `<text x="563" y="221" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v2_sum[0])}</text>` : ""}
+                ${v2_sum[1] ? `<text x="563" y="234" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v2_sum[1])}</text>` : ""}
+
+                <!-- 第三幕：左下 -->
+                <text x="155" y="268" font-family="'Noto Serif TC', serif" font-size="18" font-weight="900" fill="#231D18" text-anchor="middle">第三幕：古道西風瘦馬</text>
+                <rect x="40" y="282" width="145" height="28" rx="6" fill="${v3_1 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v3_1 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="301" font-size="12" font-weight="${v3_1 ? "700" : "400"}" fill="${v3_1 ? "#7A3E1D" : "#5C4D3C"}">${v3_1 ? escapeXML(v3_1) : "（意象感受：　　　）"}</text>
+                <text x="195" y="303" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">古道</text>
+
+                <rect x="40" y="318" width="145" height="28" rx="6" fill="${v3_2 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v3_2 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="337" font-size="12" font-weight="${v3_2 ? "700" : "400"}" fill="${v3_2 ? "#7A3E1D" : "#5C4D3C"}">${v3_2 ? escapeXML(v3_2) : "（意象感受：　　　）"}</text>
+                <text x="195" y="339" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">西風</text>
+
+                <rect x="40" y="354" width="145" height="28" rx="6" fill="${v3_3 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v3_3 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="373" font-size="12" font-weight="${v3_3 ? "700" : "400"}" fill="${v3_3 ? "#7A3E1D" : "#5C4D3C"}">${v3_3 ? escapeXML(v3_3) : "（意象感受：　　　）"}</text>
+                <text x="195" y="375" font-family="'Noto Serif TC', serif" font-size="19" font-weight="900" fill="#231D18">瘦馬</text>
+
+                <rect x="40" y="392" width="195" height="48" rx="6" fill="${v3_sum.length ? "#FFFDF9" : "#F7F2E8"}" stroke="${v3_sum.length ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="48" y="407" font-size="11" font-weight="bold" fill="#3D3228">第三幕整體含義與感受：</text>
+                ${v3_sum[0] ? `<text x="48" y="421" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v3_sum[0])}</text>` : ""}
+                ${v3_sum[1] ? `<text x="48" y="434" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v3_sum[1])}</text>` : ""}
+
+                <!-- 第四幕：右下 -->
+                <text x="615" y="288" font-family="'Noto Serif TC', serif" font-size="17" font-weight="900" fill="#231D18" text-anchor="middle">第四幕：夕陽西下，斷腸人在天涯</text>
+                <text x="515" y="327" font-family="'Noto Serif TC', serif" font-size="18" font-weight="900" fill="#231D18">夕陽西下</text>
+                <rect x="600" y="306" width="155" height="28" rx="6" fill="${v4_1 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v4_1 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="608" y="325" font-size="12" font-weight="${v4_1 ? "700" : "400"}" fill="${v4_1 ? "#7A3E1D" : "#5C4D3C"}">${v4_1 ? escapeXML(v4_1) : "（意象感受：　　　）"}</text>
+
+                <text x="485" y="365" font-family="'Noto Serif TC', serif" font-size="18" font-weight="900" fill="#231D18">斷腸人在天涯</text>
+                <rect x="618" y="344" width="137" height="28" rx="6" fill="${v4_2 ? "#FFFDF9" : "#F7F2E8"}" stroke="${v4_2 ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="625" y="363" font-size="11" font-weight="${v4_2 ? "700" : "400"}" fill="${v4_2 ? "#7A3E1D" : "#5C4D3C"}">${v4_2 ? escapeXML(v4_2) : "（意象感受：　　）"}</text>
+
+                <rect x="520" y="386" width="235" height="50" rx="6" fill="${v4_sum.length ? "#FFFDF9" : "#F7F2E8"}" stroke="${v4_sum.length ? "#8C6D46" : "#6E5D4B"}" stroke-width="1.5"/>
+                <text x="528" y="401" font-size="11" font-weight="bold" fill="#3D3228">全曲核心主旨與情感：</text>
+                ${v4_sum[0] ? `<text x="528" y="416" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v4_sum[0])}</text>` : ""}
+                ${v4_sum[1] ? `<text x="528" y="430" font-size="11" font-weight="700" fill="#7A3E1D">${escapeXML(v4_sum[1])}</text>` : ""}
+            </svg>`;
+        }
+
+        function renderLiveConceptMap() {
+            const svgHTML = generateLiveConceptMapSVG();
+            const mainBox = document.getElementById("conceptMapContainer");
+            const modalBox = document.getElementById("zoomModalSvgContainer");
+            if (mainBox) mainBox.innerHTML = svgHTML;
+            if (modalBox) modalBox.innerHTML = svgHTML;
+        }
+
+        function openZoomModal() {
+            const modal = document.getElementById("zoomModal");
+            modal.classList.remove("hidden");
+            modal.classList.add("flex");
+        }
+
+        function closeZoomModal() {
+            const modal = document.getElementById("zoomModal");
+            modal.classList.add("hidden");
+            modal.classList.remove("flex");
+        }
+
+        function downloadLiveSvgPNG() {
+            try {
+                const svgElement = document.getElementById("liveConceptSvg");
+                const serializer = new XMLSerializer();
+                const svgString = serializer.serializeToString(svgElement);
+                const svgBlob = new Blob([svgString], { type: "image/svg+xml;charset=utf-8" });
+                const url = URL.createObjectURL(svgBlob);
+
+                const img = new Image();
+                img.onload = function () {
+                    const canvas = document.createElement("canvas");
+                    canvas.width = 1600;
+                    canvas.height = 920;
+                    const ctx = canvas.getContext("2d");
+                    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+                    URL.revokeObjectURL(url);
+
+                    const link = document.createElement("a");
+                    const sName = document.getElementById("student-name").value.trim() || "我的";
+                    link.href = canvas.toDataURL("image/png");
+                    link.download = `天淨沙秋思_水墨概念圖_${sName}.png`;
+                    link.click();
+                    showToast("已下載水墨概念圖 PNG！", "success");
+                };
+                img.src = url;
+            } catch (e) {
+                showToast("圖片匯出發生錯誤，請稍後再試", "error");
+            }
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById("toast-container");
+            const toast = document.createElement("div");
+            const colors = {
+                success: "bg-[#385347] text-white border-[#4A6B5D]",
+                warning: "bg-[#8C6D46] text-white border-[#A68356]",
+                error: "bg-red-800 text-white border-red-600",
+                info: "bg-[#2B2118] text-[#F7F3E8] border-[#5C4D3C]"
+            };
+            toast.className = `${colors[type] || colors.info} px-4 py-3 rounded-xl shadow-lg border text-sm font-medium flex items-center gap-2 fade-in`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = "0";
+                toast.style.transition = "opacity 0.3s";
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function switchMode(mode) {
+            const studentView = document.getElementById("view-student");
+            const teacherView = document.getElementById("view-teacher");
+            const btnStudent = document.getElementById("btn-mode-student");
+            const btnTeacher = document.getElementById("btn-mode-teacher");
+
+            if (mode === "student") {
+                studentView.classList.remove("hidden");
+                teacherView.classList.add("hidden");
+                btnStudent.className = "px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 bg-[#8C6D46] text-white shadow cursor-pointer";
+                btnTeacher.className = "px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 text-[#D5C8B4] hover:text-white cursor-pointer";
+            } else {
+                studentView.classList.add("hidden");
+                teacherView.classList.remove("hidden");
+                btnTeacher.className = "px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 bg-[#8C6D46] text-white shadow cursor-pointer";
+                btnStudent.className = "px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2 text-[#D5C8B4] hover:text-white cursor-pointer";
+                setTimeout(() => renderAllClassWordClouds(), 50);
+            }
+        }
+
+        function switchSceneTab(index) {
+            saveCurrentTabInputs();
+            currentTabIndex = index;
+
+            for (let i = 0; i < 4; i++) {
+                const btn = document.getElementById(`tab-btn-${i}`);
+                btn.className = (i === index)
+                    ? "tab-active p-3 rounded-xl border text-left transition cursor-pointer"
+                    : "tab-inactive p-3 rounded-xl border text-left transition cursor-pointer";
+            }
+
+            const dots = document.getElementById("step-dots").children;
+            for (let i = 0; i < dots.length; i++) {
+                dots[i].className = (i === index) ? "w-2.5 h-2.5 rounded-full bg-[#3E3228]" : "w-2.5 h-2.5 rounded-full bg-[#D5C8B4]";
+            }
+            document.getElementById("prev-scene-btn").disabled = (index === 0);
+            document.getElementById("next-scene-btn").disabled = (index === 3);
+
+            renderSceneForm(index);
+        }
+
+        function changeSceneStep(delta) {
+            const next = currentTabIndex + delta;
+            if (next >= 0 && next < 4) {
+                switchSceneTab(next);
+            }
+        }
+
+        function renderSceneForm(index) {
+            const scene = SCENES_CONFIG[index];
+            const container = document.getElementById("scene-form-container");
+            const sceneId = scene.id;
+            const currentPromptVal = sceneConfirmedPrompts[sceneId] || scenePromptDrafts[sceneId] || "";
+            const isConfirmed = scenePromptConfirmedFlags[sceneId];
+
+            let itemsHtml = scene.items.map(item => `
+                <div class="mb-4">
+                    <label class="block text-sm font-bold text-[#3E3228] mb-1.5">${item.label}</label>
+                    <textarea id="input-${item.key}" rows="2" placeholder="${item.placeholder}"
+                        oninput="handleInputChange('${item.key}', this.value)"
+                        class="w-full px-4 py-2.5 rounded-xl border border-[#C8B9A3] focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-[#FAF8F5] text-sm leading-relaxed">${studentAnswers[item.key] || ""}</textarea>
+                </div>
+            `).join("");
+
+            container.innerHTML = `
+                <div class="fade-in">
+                    <div class="p-4 rounded-xl mb-5 border-l-4" style="background-color: ${scene.bgColor}66; border-color: ${scene.themeColor};">
+                        <div class="font-serif-tc font-bold text-lg" style="color: ${scene.themeColor};">
+                            ${scene.title} —— 「${scene.poemLine}」
+                        </div>
+                        <p class="text-sm text-[#5C4D3C] mt-1">${scene.guide}</p>
+                    </div>
+                    <div class="grid grid-cols-1 md:grid-cols-${scene.items.length} gap-4">
+                        ${itemsHtml}
+                    </div>
+                    <div class="mt-2 pt-4 border-t border-dashed border-[#D5C8B4]">
+                        <label class="block text-sm font-bold mb-1.5" style="color: ${scene.themeColor};">${scene.overallLabel}（支援多行折行書寫）</label>
+                        <textarea id="input-${scene.overallKey}" rows="4" placeholder="${scene.overallPlaceholder}"
+                            oninput="handleInputChange('${scene.overallKey}', this.value)"
+                            class="w-full px-4 py-3 rounded-xl border-2 focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-white text-sm leading-relaxed whitespace-pre-wrap"
+                            style="border-color: ${scene.themeColor}66;">${studentAnswers[scene.overallKey] || ""}</textarea>
+                    </div>
+
+                    <!-- 本幕專屬 AI 繪圖提示詞產生、修正與確認區 -->
+                    <div class="mt-5 p-4 rounded-2xl bg-[#FAF8F5] border-2 border-[#D5C8B4]">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-2.5">
+                            <label class="text-sm font-bold text-[#2B2118] flex items-center gap-2">
+                                <i class="fa-solid fa-paintbrush text-[#8C6D46]"></i> 第${["一","二","三","四"][index]}幕的提示詞（AI 繪圖 Prompt）：
+                                <span id="prompt-badge-${sceneId}" class="text-xs px-2.5 py-0.5 rounded-full ${isConfirmed ? "bg-[#385347] text-white" : "bg-[#EFE8DA] text-[#5C4D3C]"}">
+                                    ${isConfirmed ? "✓ 已確認提示詞" : "待產生／待確認"}
+                                </span>
+                            </label>
+                            <button type="button" onclick="generateScenePrompt(${sceneId})" class="px-3.5 py-1.5 rounded-xl bg-[#8C6D46] hover:bg-[#735837] text-white font-bold text-xs transition shadow flex items-center gap-1.5 self-start sm:self-auto cursor-pointer">
+                                <i class="fa-solid fa-wand-sparkles"></i> 依照情緒產生相近提示詞
+                            </button>
+                        </div>
+
+                        <textarea id="prompt-input-${sceneId}" rows="4"
+                            placeholder="填寫完上方含義與氣氛後，點擊「依照情緒產生相近提示詞」，系統會自動產生提示詞，你也可以直接在此修改……"
+                            oninput="handlePromptEdit(${sceneId}, this.value)"
+                            class="w-full px-4 py-2.5 rounded-xl border border-[#C8B9A3] focus:outline-none focus:ring-2 focus:ring-[#8C6D46] bg-white text-sm leading-relaxed whitespace-pre-wrap">${currentPromptVal}</textarea>
+
+                        <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                            <span class="text-xs text-[#5C4D3C]">※ 你可以自由修改上方提示詞文字，確認符合想像後請點擊右側確認鍵。</span>
+                            <button type="button" onclick="confirmScenePrompt(${sceneId})" class="px-4 py-2 rounded-xl bg-[#385347] hover:bg-[#2A3F36] text-white font-bold text-xs transition shadow flex items-center gap-1.5 cursor-pointer">
+                                <i class="fa-solid fa-check-double"></i> 確認提示詞
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function handleInputChange(key, value) {
+            studentAnswers[key] = value;
+            updateCompletionCount();
+            renderLiveConceptMap();
+        }
+
+        function saveCurrentTabInputs() {
+            const scene = SCENES_CONFIG[currentTabIndex];
+            scene.items.forEach(item => {
+                const el = document.getElementById(`input-${item.key}`);
+                if (el) studentAnswers[item.key] = el.value;
+            });
+            const overallEl = document.getElementById(`input-${scene.overallKey}`);
+            if (overallEl) studentAnswers[scene.overallKey] = overallEl.value;
+
+            const promptEl = document.getElementById(`prompt-input-${scene.id}`);
+            if (promptEl) {
+                if (scenePromptConfirmedFlags[scene.id]) {
+                    sceneConfirmedPrompts[scene.id] = promptEl.value;
+                } else {
+                    scenePromptDrafts[scene.id] = promptEl.value;
+                }
+            }
+        }
+
+        function buildPromptFromStudentInput(sceneId) {
+            const scene = SCENES_CONFIG.find(s => s.id === sceneId);
+            if (!scene) return "";
+
+            const itemDetails = scene.items
+                .map(it => {
+                    const val = (studentAnswers[it.key] || "").trim();
+                    const name = it.label.replace(/^\d+\.\s*/, "").replace(/（.*）/, "");
+                    return val ? `${name}（${val}）` : name;
+                })
+                .join("、");
+
+            const overallMood = (studentAnswers[scene.overallKey] || "").trim();
+            const moodClause = overallMood
+                ? `整體畫面氣氛與情感呈現「${overallMood}」的意境`
+                : `呈現元代散曲《天淨沙・秋思》詩句「${scene.poemLine}」的古典詩意氛圍`;
+
+            const sceneVisualGuide = {
+                1: "傳統中國水墨畫風格插畫，秋日黃昏的荒林景象，筆觸蒼勁古樸，光影昏暗沉靜",
+                2: "傳統中國水墨淡彩畫風格插畫，秋日傍晚的寧靜鄉村水岸景象，遠處屋舍透出微弱暖光，與秋意形成對比",
+                3: "傳統中國水墨畫風格插畫，秋風蕭瑟的蒼茫古道，風吹荒草與衣袂，構圖開闊孤寂",
+                4: "傳統中國水墨潑墨與淡彩風格插畫，夕陽西沉、晚霞餘暉映照天際，遠方天涯孤影，意境深遠蒼涼"
+            };
+
+            return `${sceneVisualGuide[sceneId]}。畫面核心景物包含：${itemDetails}。${moodClause}。留白構圖富有詩意，畫面中不要出現任何文字、詩句、書法或浮水印。`;
+        }
+
+        function generateScenePrompt(sceneId) {
+            saveCurrentTabInputs();
+            const scene = SCENES_CONFIG.find(s => s.id === sceneId);
+            const overallText = (studentAnswers[scene.overallKey] || "").trim();
+            const anyItemText = scene.items.some(it => (studentAnswers[it.key] || "").trim().length > 0);
+
+            if (!overallText && !anyItemText) {
+                showToast("請先填寫本幕的景物含義或「整體含義與氣氛」，再產生提示詞！", "warning");
+                return;
+            }
+
+            const draft = buildPromptFromStudentInput(sceneId);
+            scenePromptDrafts[sceneId] = draft;
+            scenePromptConfirmedFlags[sceneId] = false;
+
+            const promptBox = document.getElementById(`prompt-input-${sceneId}`);
+            if (promptBox) promptBox.value = draft;
+
+            const badge = document.getElementById(`prompt-badge-${sceneId}`);
+            if (badge) {
+                badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-[#EFE8DA] text-[#5C4D3C]";
+                badge.textContent = "待確認（可修改）";
+            }
+
+            refreshAllPromptsSummaryIfVisible();
+            showToast(`已依照你的情緒與想像產生第${["一","二","三","四"][sceneId - 1]}幕提示詞！`, "success");
+        }
+
+        function handlePromptEdit(sceneId, val) {
+            scenePromptDrafts[sceneId] = val;
+            if (scenePromptConfirmedFlags[sceneId]) {
+                sceneConfirmedPrompts[sceneId] = val;
+            }
+            refreshAllPromptsSummaryIfVisible();
+        }
+
+        function confirmScenePrompt(sceneId) {
+            const promptBox = document.getElementById(`prompt-input-${sceneId}`);
+            const text = (promptBox ? promptBox.value : "").trim();
+            if (!text) {
+                showToast("提示詞欄位目前是空的，請先產生或輸入提示詞再按確認！", "warning");
+                return;
+            }
+
+            scenePromptDrafts[sceneId] = text;
+            sceneConfirmedPrompts[sceneId] = text;
+            scenePromptConfirmedFlags[sceneId] = true;
+
+            const badge = document.getElementById(`prompt-badge-${sceneId}`);
+            if (badge) {
+                badge.className = "text-xs px-2.5 py-0.5 rounded-full bg-[#385347] text-white";
+                badge.textContent = "✓ 已確認提示詞";
+            }
+
+            if (currentRecordJSON) {
+                currentRecordJSON.confirmed_prompts = {
+                    ...currentRecordJSON.confirmed_prompts,
+                    scene1_confirmed_prompt: sceneConfirmedPrompts[1] || "",
+                    scene2_confirmed_prompt: sceneConfirmedPrompts[2] || "",
+                    scene3_confirmed_prompt: sceneConfirmedPrompts[3] || "",
+                    scene4_confirmed_prompt: sceneConfirmedPrompts[4] || ""
+                };
+                currentRecordJSON.prompt_drafts = {
+                    ...currentRecordJSON.prompt_drafts,
+                    scene1_prompt_draft: scenePromptDrafts[1] || "",
+                    scene2_prompt_draft: scenePromptDrafts[2] || "",
+                    scene3_prompt_draft: scenePromptDrafts[3] || "",
+                    scene4_prompt_draft: scenePromptDrafts[4] || ""
+                };
+            }
+
+            if (!fullPoemPromptConfirmedFlag) {
+                fullPoemPromptDraft = buildFullPoemIntegratedPrompt();
+            }
+
+            refreshAllPromptsSummaryIfVisible();
+            showToast(`已確認第${["一","二","三","四"][sceneId - 1]}幕提示詞！`, "success");
+        }
+
+        function buildFullPoemIntegratedPrompt() {
+            const getSceneCore = (id) => {
+                const raw = (sceneConfirmedPrompts[id] || scenePromptDrafts[id] || "").trim();
+                if (!raw) return "";
+                return raw.replace(/留白構圖富有詩意，畫面中不要出現任何文字、詩句、書法或浮水印。?$/g, "").trim();
+            };
+
+            const p1 = getSceneCore(1);
+            const p2 = getSceneCore(2);
+            const p3 = getSceneCore(3);
+            const p4 = getSceneCore(4);
+
+            const parts = [
+                "一幅完整的傳統中國水墨淡彩長卷插畫，將元代馬致遠散曲《天淨沙・秋思》全曲意境融為一幅連貫的秋日黃昏全景構圖："
+            ];
+
+            if (p1) parts.push(`【前景一隅・起興荒林】${p1}`);
+            if (p2) parts.push(`【中景水岸・溫馨反襯】${p2}`);
+            if (p3) parts.push(`【前景延伸・古道行旅】${p3}`);
+            if (p4) parts.push(`【遠景天際・點題抒情】${p4}`);
+
+            parts.push("整體畫面由近景荒林古道延伸至中景小橋流水人家，再推向遠方夕陽天涯，景物層次分明、意境深遠蒼涼。畫面中不要出現任何文字、詩句、書法或浮水印。");
+            return parts.join("\n");
+        }
+
+        function handleFullPoemPromptEdit(val) {
+            fullPoemPromptDraft = val;
+            if (fullPoemPromptConfirmedFlag) {
+                fullPoemConfirmedPrompt = val;
+                if (currentRecordJSON) {
+                    currentRecordJSON.confirmed_prompts.full_poem_confirmed_prompt = val;
+                }
+            }
+            if (currentRecordJSON) {
+                currentRecordJSON.prompt_drafts.full_poem_prompt_draft = val;
+            }
+        }
+
+        function rebuildFullPoemPrompt() {
+            fullPoemPromptDraft = buildFullPoemIntegratedPrompt();
+            fullPoemPromptConfirmedFlag = false;
+            const box = document.getElementById("full-poem-prompt-input");
+            if (box) box.value = fullPoemPromptDraft;
+            updateFullPoemBadgeUI();
+            if (currentRecordJSON) {
+                currentRecordJSON.prompt_drafts.full_poem_prompt_draft = fullPoemPromptDraft;
+            }
+            showToast("已重新將第 1～4 幕提示詞依元曲意境整合排列！", "info");
+        }
+
+        function confirmFullPoemPrompt() {
+            const box = document.getElementById("full-poem-prompt-input");
+            const text = (box ? box.value : "").trim();
+            if (!text) {
+                showToast("整首元曲提示詞不可為空！", "warning");
+                return;
+            }
+            fullPoemPromptDraft = text;
+            fullPoemConfirmedPrompt = text;
+            fullPoemPromptConfirmedFlag = true;
+            updateFullPoemBadgeUI();
+
+            if (currentRecordJSON) {
+                currentRecordJSON.prompt_drafts.full_poem_prompt_draft = text;
+                currentRecordJSON.confirmed_prompts.full_poem_confirmed_prompt = text;
+            }
+            showToast("已確認整首元曲《天淨沙・秋思》總提示詞！", "success");
+        }
+
+        function updateFullPoemBadgeUI() {
+            const badge = document.getElementById("full-poem-prompt-badge");
+            if (!badge) return;
+            if (fullPoemPromptConfirmedFlag) {
+                badge.className = "text-xs font-sans px-2.5 py-0.5 rounded-full bg-[#385347] text-white";
+                badge.textContent = "✓ 已確認整首詩提示詞";
+            } else {
+                badge.className = "text-xs font-sans px-2.5 py-0.5 rounded-full bg-[#EFE8DA] text-[#5C4D3C]";
+                badge.textContent = "待確認（可調整）";
+            }
+        }
+
+        function copyFullPoemPrompt() {
+            const box = document.getElementById("full-poem-prompt-input");
+            const text = (box ? box.value : (fullPoemConfirmedPrompt || fullPoemPromptDraft)).trim();
+            if (!text) {
+                showToast("目前沒有可複製的整首元曲提示詞！", "warning");
+                return;
+            }
+            copyTextFallback(text);
+            showToast("已複製整首元曲《天淨沙・秋思》總提示詞！請貼到 Gemini 上產生圖片", "success");
+        }
+
+        function updateCompletionCount() {
+            const allKeys = SCENES_CONFIG.flatMap(s => [...s.items.map(i => i.key), s.overallKey]);
+            const filled = allKeys.filter(k => (studentAnswers[k] || "").trim().length > 0).length;
+            document.getElementById("completion-status").textContent = `已完成填寫：${filled} / ${allKeys.length} 欄`;
+        }
+
+        function fillDemoData() {
+            document.getElementById("student-id").value = "802-12";
+            document.getElementById("student-name").value = "林秋思";
+            studentAnswers = {
+                kuten: "乾枯纏繞、失去生命力，象徵內心的糾結與束縛",
+                laoshu: "蒼老孤寂、歷經歲月滄桑，沒有綠葉顯得荒涼",
+                hunya: "黃昏時分歸巢的烏鴉，叫聲淒涼，反襯無家可歸",
+                scene1_overall: "蕭瑟、蒼涼、死氣沉沉的秋日黃昏景象，讓人感到孤獨與壓抑",
+                xiaoqiao: "連接兩岸的小木橋，充滿純樸安寧的鄉村生活感",
+                liushui: "潺潺流動的溪水，平靜清澈，也暗示時光不斷流逝",
+                renjia: "溪畔升起炊煙的溫暖屋舍，代表家人團聚與歸宿",
+                scene2_overall: "運用「樂景襯哀情」，別人家越溫暖安詳，越反襯出遊子漂泊在外的寂寞與思鄉",
+                gudao: "荒涼漫長、人煙稀少的古老道路，象徵無盡的漂泊旅程",
+                xifeng: "寒冷刺骨的秋風迎面吹來，增添旅途的艱辛與阻礙",
+                shouma: "長途跋涉、疲憊消瘦的馬匹，與孤單的主人同病相憐",
+                scene3_overall: "刻畫出旅人頂著寒風、騎著瘦馬在荒涼古道上艱難前行的疲憊與淒苦",
+                xiyang: "太陽即將西沉，一天將盡卻仍未抵達歸宿，引發焦慮與無助",
+                duanchang: "極度悲傷的遊子獨自流落遙遠的天涯海角，有家歸不得",
+                scene4_overall: "透過前面九個景物的層層鋪墊，在日暮時分引爆遊子深沉的思鄉之痛與漂泊孤寂"
+            };
+            [1, 2, 3, 4].forEach(id => {
+                const p = buildPromptFromStudentInput(id);
+                scenePromptDrafts[id] = p;
+                sceneConfirmedPrompts[id] = p;
+                scenePromptConfirmedFlags[id] = true;
+            });
+            fullPoemPromptDraft = buildFullPoemIntegratedPrompt();
+            fullPoemConfirmedPrompt = fullPoemPromptDraft;
+            fullPoemPromptConfirmedFlag = true;
+            renderLiveConceptMap();
+            renderSceneForm(currentTabIndex);
+            updateCompletionCount();
+            showToast("已填入四幕示範填答與提示詞！上方概念圖也已同步更新", "info");
+        }
+
+        function clearAllInputs() {
+            document.getElementById("student-id").value = "";
+            document.getElementById("student-name").value = "";
+            studentAnswers = {};
+            scenePromptDrafts = { 1: "", 2: "", 3: "", 4: "" };
+            sceneConfirmedPrompts = { 1: "", 2: "", 3: "", 4: "" };
+            scenePromptConfirmedFlags = { 1: false, 2: false, 3: false, 4: false };
+            fullPoemPromptDraft = "";
+            fullPoemConfirmedPrompt = "";
+            fullPoemPromptConfirmedFlag = false;
+            currentRecordJSON = null;
+            renderLiveConceptMap();
+            renderSceneForm(currentTabIndex);
+            updateCompletionCount();
+            document.getElementById("mindmap-preview-wrapper").classList.add("hidden");
+            document.getElementById("all-prompts-summary-wrapper").classList.add("hidden");
+            document.getElementById("btn-submit-class").disabled = true;
+            document.getElementById("btn-download-img").disabled = true;
+            document.getElementById("btn-upload-img-gh").disabled = true;
+            document.getElementById("btn-download-json").disabled = true;
+            document.getElementById("btn-upload-json-gh").disabled = true;
+            document.getElementById("btn-both-json-gh").disabled = true;
+            showToast("已清空所有填答與提示詞欄位", "warning");
+        }
+
+        // ==========================================
+        // 3. 繪製高解析度《天淨沙・秋思》概念圖 (Canvas)
+        // ==========================================
+        function wrapCanvasText(ctx, text, maxWidth, maxLines = 2) {
+            const clean = (text || "（尚未填寫）").trim();
+            const chars = Array.from(clean);
+            const lines = [];
+            let currentLine = "";
+
+            for (let i = 0; i < chars.length; i++) {
+                const testLine = currentLine + chars[i];
+                if (ctx.measureText(testLine).width > maxWidth && currentLine.length > 0) {
+                    lines.push(currentLine);
+                    currentLine = chars[i];
+                    if (lines.length >= maxLines) {
+                        lines[maxLines - 1] = lines[maxLines - 1].slice(0, -1) + "…";
+                        return lines;
+                    }
+                } else {
+                    currentLine = testLine;
+                }
+            }
+            if (currentLine && lines.length < maxLines) {
+                lines.push(currentLine);
+            }
+            return lines;
+        }
+
+        function drawRoundRect(ctx, x, y, width, height, radius, fill, stroke, lineWidth = 2) {
+            ctx.beginPath();
+            ctx.moveTo(x + radius, y);
+            ctx.arcTo(x + width, y, x + width, y + height, radius);
+            ctx.arcTo(x + width, y + height, x, y + height, radius);
+            ctx.arcTo(x, y + height, x, y, radius);
+            ctx.arcTo(x, y, x + width, y, radius);
+            ctx.closePath();
+            if (fill) {
+                ctx.fillStyle = fill;
+                ctx.fill();
+            }
+            if (stroke) {
+                ctx.lineWidth = lineWidth;
+                ctx.strokeStyle = stroke;
+                ctx.stroke();
+            }
+        }
+
+        function generateMindMap() {
+            saveCurrentTabInputs();
+            const hasAny = Object.values(studentAnswers).some(v => (v || "").trim().length > 0);
+            if (!hasAny) {
+                showToast("請至少在任一幕填寫意象含義後再產生概念圖！", "warning");
+                return;
+            }
+
+            [1, 2, 3, 4].forEach(id => {
+                if (!sceneConfirmedPrompts[id] && !scenePromptDrafts[id]) {
+                    const sc = SCENES_CONFIG.find(s => s.id === id);
+                    const hasSceneContent = (studentAnswers[sc.overallKey] || "").trim() ||
+                        sc.items.some(it => (studentAnswers[it.key] || "").trim());
+                    if (hasSceneContent) {
+                        scenePromptDrafts[id] = buildPromptFromStudentInput(id);
+                    }
+                }
+            });
+
+            if (!fullPoemPromptConfirmedFlag) {
+                fullPoemPromptDraft = buildFullPoemIntegratedPrompt();
+            }
+
+            const studentId = document.getElementById("student-id").value.trim() || "未填座號";
+            const studentName = document.getElementById("student-name").value.trim() || "匿名同學";
+
+            currentRecordJSON = {
+                record_id: "CONCEPT_MAP_" + new Date().toISOString().replace(/[-:.]/g, "").slice(0, 15) + "Z",
+                student_id: studentId,
+                student_name: studentName,
+                poem_title: "天淨沙・秋思",
+                author: "馬致遠",
+                answers: { ...studentAnswers },
+                prompt_drafts: {
+                    scene1_prompt_draft: scenePromptDrafts[1] || "",
+                    scene2_prompt_draft: scenePromptDrafts[2] || "",
+                    scene3_prompt_draft: scenePromptDrafts[3] || "",
+                    scene4_prompt_draft: scenePromptDrafts[4] || "",
+                    full_poem_prompt_draft: fullPoemPromptDraft || ""
+                },
+                confirmed_prompts: {
+                    scene1_confirmed_prompt: sceneConfirmedPrompts[1] || scenePromptDrafts[1] || "",
+                    scene2_confirmed_prompt: sceneConfirmedPrompts[2] || scenePromptDrafts[2] || "",
+                    scene3_confirmed_prompt: sceneConfirmedPrompts[3] || scenePromptDrafts[3] || "",
+                    scene4_confirmed_prompt: sceneConfirmedPrompts[4] || scenePromptDrafts[4] || "",
+                    full_poem_confirmed_prompt: fullPoemConfirmedPrompt || fullPoemPromptDraft || ""
+                },
+                submitted_at_utc: new Date().toISOString()
+            };
+
+            const canvas = document.getElementById("mindmap-canvas");
+            const W = 1400;
+            const H = 880;
+            canvas.width = W;
+            canvas.height = H;
+            const ctx = canvas.getContext("2d");
+
+            ctx.fillStyle = "#F7F3E8";
+            ctx.fillRect(0, 0, W, H);
+            drawRoundRect(ctx, 20, 20, W - 40, H - 40, 24, null, "#8C6D46", 4);
+            drawRoundRect(ctx, 30, 30, W - 60, H - 60, 18, null, "#C8B9A3", 1.5);
+
+            ctx.fillStyle = "#2B2118";
+            ctx.font = "bold 36px 'Noto Serif TC', serif";
+            ctx.textAlign = "center";
+            ctx.fillText("《天淨沙・秋思》四幕意象概念圖", W / 2, 82);
+
+            ctx.fillStyle = "#5C4D3C";
+            ctx.font = "18px 'Noto Sans TC', sans-serif";
+            ctx.fillText(`元・馬致遠 ｜ 創作者：${studentId} ${studentName}`, W / 2, 118);
+
+            const cx = W / 2;
+            const cy = 490;
+
+            const cards = [
+                {
+                    x: 55, y: 150, w: 485, h: 315,
+                    bg: "#EFE6D5", border: "#7A6248",
+                    title: "第一幕・荒林：枯藤老樹昏鴉",
+                    anchorX: 540, anchorY: 320,
+                    rows: [
+                        { tag: "枯藤", text: studentAnswers.kuten },
+                        { tag: "老樹", text: studentAnswers.laoshu },
+                        { tag: "昏鴉", text: studentAnswers.hunya }
+                    ],
+                    overallTag: "整體氣氛",
+                    overallText: studentAnswers.scene1_overall
+                },
+                {
+                    x: 860, y: 150, w: 485, h: 315,
+                    bg: "#E6ECE8", border: "#4A6B5D",
+                    title: "第二幕・溫馨反襯：小橋流水人家",
+                    anchorX: 860, anchorY: 320,
+                    rows: [
+                        { tag: "小橋", text: studentAnswers.xiaoqiao },
+                        { tag: "流水", text: studentAnswers.liushui },
+                        { tag: "人家", text: studentAnswers.renjia }
+                    ],
+                    overallTag: "整體對比",
+                    overallText: studentAnswers.scene2_overall
+                },
+                {
+                    x: 55, y: 505, w: 485, h: 325,
+                    bg: "#F3E7DD", border: "#9C6644",
+                    title: "第三幕・旅途艱辛：古道西風瘦馬",
+                    anchorX: 540, anchorY: 650,
+                    rows: [
+                        { tag: "古道", text: studentAnswers.gudao },
+                        { tag: "西風", text: studentAnswers.xifeng },
+                        { tag: "瘦馬", text: studentAnswers.shouma }
+                    ],
+                    overallTag: "整體感受",
+                    overallText: studentAnswers.scene3_overall
+                },
+                {
+                    x: 860, y: 505, w: 485, h: 325,
+                    bg: "#F4E4E0", border: "#8C4A3C",
+                    title: "第四幕・點題抒情：夕陽西下斷腸人",
+                    anchorX: 860, anchorY: 650,
+                    rows: [
+                        { tag: "夕陽西下", text: studentAnswers.xiyang },
+                        { tag: "斷腸天涯", text: studentAnswers.duanchang }
+                    ],
+                    overallTag: "全曲主旨",
+                    overallText: studentAnswers.scene4_overall
+                }
+            ];
+
+            cards.forEach(c => {
+                ctx.beginPath();
+                ctx.moveTo(cx, cy);
+                const ctrlX = (cx + c.anchorX) / 2;
+                ctx.quadraticCurveTo(ctrlX, cy, c.anchorX, c.anchorY);
+                ctx.lineWidth = 5;
+                ctx.strokeStyle = c.border;
+                ctx.stroke();
+
+                ctx.beginPath();
+                ctx.arc(c.anchorX, c.anchorY, 7, 0, Math.PI * 2);
+                ctx.fillStyle = c.border;
+                ctx.fill();
+            });
+
+            cards.forEach(c => {
+                drawRoundRect(ctx, c.x, c.y, c.w, c.h, 16, c.bg, c.border, 3);
+
+                drawRoundRect(ctx, c.x + 14, c.y + 14, c.w - 28, 42, 10, c.border, null);
+                ctx.fillStyle = "#FFFFFF";
+                ctx.font = "bold 21px 'Noto Serif TC', serif";
+                ctx.textAlign = "left";
+                ctx.fillText(c.title, c.x + 28, c.y + 42);
+
+                let curY = c.y + 84;
+                const rowStep = c.rows.length === 2 ? 62 : 52;
+                c.rows.forEach(r => {
+                    drawRoundRect(ctx, c.x + 18, curY - 19, 86, 26, 6, "#FFFFFF", c.border, 1.5);
+                    ctx.fillStyle = c.border;
+                    ctx.font = "bold 15px 'Noto Sans TC', sans-serif";
+                    ctx.textAlign = "center";
+                    ctx.fillText(r.tag, c.x + 61, curY - 1);
+
+                    ctx.fillStyle = "#2B2118";
+                    ctx.font = "16px 'Noto Sans TC', sans-serif";
+                    ctx.textAlign = "left";
+                    const wrapped = wrapCanvasText(ctx, r.text, c.w - 135, c.rows.length === 2 ? 2 : 1);
+                    wrapped.forEach((line, idx) => {
+                        ctx.fillText(line, c.x + 114, curY + idx * 22);
+                    });
+                    curY += rowStep;
+                });
+
+                const sumY = c.y + c.h - 86;
+                drawRoundRect(ctx, c.x + 16, sumY, c.w - 32, 70, 10, "#FFFFFFD9", c.border, 1.5);
+                ctx.fillStyle = c.border;
+                ctx.font = "bold 16px 'Noto Sans TC', sans-serif";
+                ctx.textAlign = "left";
+                ctx.fillText(`【${c.overallTag}】`, c.x + 26, sumY + 25);
+
+                ctx.fillStyle = "#222222";
+                ctx.font = "15px 'Noto Sans TC', sans-serif";
+                const sumLines = wrapCanvasText(ctx, c.overallText, c.w - 145, 2);
+                sumLines.forEach((line, idx) => {
+                    ctx.fillText(line, c.x + 118, sumY + 25 + idx * 22);
+                });
+            });
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 94, 0, Math.PI * 2);
+            ctx.fillStyle = "#3E3228";
+            ctx.fill();
+            ctx.lineWidth = 6;
+            ctx.strokeStyle = "#8C6D46";
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.arc(cx, cy, 83, 0, Math.PI * 2);
+            ctx.lineWidth = 1.5;
+            ctx.strokeStyle = "#D5C8B4";
+            ctx.stroke();
+
+            ctx.fillStyle = "#F7F3E8";
+            ctx.font = "bold 32px 'Noto Serif TC', serif";
+            ctx.textAlign = "center";
+            ctx.fillText("天淨沙", cx, cy - 14);
+            ctx.fillStyle = "#F3C677";
+            ctx.font = "bold 20px 'Noto Serif TC', serif";
+            ctx.fillText("・", cx, cy + 12);
+            ctx.fillStyle = "#F7F3E8";
+            ctx.font = "bold 32px 'Noto Serif TC', serif";
+            ctx.fillText("秋思", cx, cy + 44);
+
+            document.getElementById("mindmap-preview-wrapper").classList.remove("hidden");
+            renderAllPromptsSummary();
+            document.getElementById("btn-submit-class").disabled = false;
+            document.getElementById("btn-download-img").disabled = false;
+            document.getElementById("btn-upload-img-gh").disabled = false;
+            document.getElementById("btn-download-json").disabled = false;
+            document.getElementById("btn-upload-json-gh").disabled = false;
+            document.getElementById("btn-both-json-gh").disabled = false;
+
+            showToast("專屬概念圖與四幕提示詞總覽已生成！", "success");
+        }
+
+        function refreshAllPromptsSummaryIfVisible() {
+            const wrapper = document.getElementById("all-prompts-summary-wrapper");
+            if (wrapper && !wrapper.classList.contains("hidden")) {
+                renderAllPromptsSummary();
+            }
+        }
+
+        function renderAllPromptsSummary() {
+            const wrapper = document.getElementById("all-prompts-summary-wrapper");
+            const grid = document.getElementById("all-prompts-grid");
+            wrapper.classList.remove("hidden");
+
+            const labels = [
+                { id: 1, name: "第一幕提示詞（枯藤老樹昏鴉）", color: "#7A6248", bg: "#EFE6D5" },
+                { id: 2, name: "第二幕提示詞（小橋流水人家）", color: "#4A6B5D", bg: "#E6ECE8" },
+                { id: 3, name: "第三幕提示詞（古道西風瘦馬）", color: "#9C6644", bg: "#F3E7DD" },
+                { id: 4, name: "第四幕提示詞（夕陽西下斷腸人）", color: "#8C4A3C", bg: "#F4E4E0" }
+            ];
+
+            grid.innerHTML = labels.map(item => {
+                const text = (sceneConfirmedPrompts[item.id] || scenePromptDrafts[item.id] || "").trim();
+                const isConfirmed = scenePromptConfirmedFlags[item.id];
+                return `
+                    <div class="p-3.5 rounded-xl border flex flex-col justify-between" style="background-color: ${item.bg}66; border-color: ${item.color}66;">
+                        <div>
+                            <div class="flex items-center justify-between gap-2 mb-1.5">
+                                <span class="text-xs font-bold" style="color: ${item.color};">${item.name}</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="text-[11px] px-2 py-0.5 rounded-full ${isConfirmed ? "bg-[#385347] text-white" : "bg-white text-[#5C4D3C] border border-[#D5C8B4]"}">
+                                        ${isConfirmed ? "已確認" : "草稿"}
+                                    </span>
+                                    <button type="button" onclick="copySinglePrompt(${item.id})" class="px-2.5 py-1 rounded-lg bg-white hover:bg-[#FAF8F5] text-[#2B2118] border border-[#C8B9A3] text-xs font-bold transition cursor-pointer">
+                                        <i class="fa-solid fa-copy mr-1"></i>複製
+                                    </button>
+                                </div>
+                            </div>
+                            <p class="text-xs text-[#2B2118] leading-relaxed whitespace-pre-wrap bg-white/80 p-2.5 rounded-lg border border-[#DFD5C5]">${text || "（尚未產生本幕提示詞，請回上方分頁填寫並產生）"}</p>
+                        </div>
+                    </div>
+                `;
+            }).join("");
+
+            const fullBox = document.getElementById("full-poem-prompt-input");
+            if (fullBox) {
+                fullBox.value = fullPoemConfirmedPrompt || fullPoemPromptDraft || buildFullPoemIntegratedPrompt();
+            }
+            updateFullPoemBadgeUI();
+        }
+
+        function copyTextFallback(text) {
+            const temp = document.createElement("textarea");
+            temp.value = text;
+            document.body.appendChild(temp);
+            temp.select();
+            document.execCommand("copy");
+            document.body.removeChild(temp);
+        }
+
+        function copySinglePrompt(sceneId) {
+            const text = (sceneConfirmedPrompts[sceneId] || scenePromptDrafts[sceneId] || "").trim();
+            if (!text) {
+                showToast("本幕目前沒有可複製的提示詞！", "warning");
+                return;
+            }
+            copyTextFallback(text);
+            showToast(`已複製第${["一","二","三","四"][sceneId - 1]}幕提示詞！請貼到 Gemini 上產生圖片`, "success");
+        }
+
+        function copyAllPromptsText() {
+            const names = ["第一幕（枯藤老樹昏鴉）", "第二幕（小橋流水人家）", "第三幕（古道西風瘦馬）", "第四幕（夕陽西下斷腸人）"];
+            const lines = [1, 2, 3, 4].map(id => {
+                const text = (sceneConfirmedPrompts[id] || scenePromptDrafts[id] || "（未填寫）").trim();
+                return `【${names[id - 1]}】\n${text}`;
+            });
+            const fullBox = document.getElementById("full-poem-prompt-input");
+            const fullText = (fullBox ? fullBox.value : (fullPoemConfirmedPrompt || fullPoemPromptDraft)).trim();
+            if (fullText) {
+                lines.push(`【整首元曲《天淨沙・秋思》一圖呈現總提示詞】\n${fullText}`);
+            }
+            copyTextFallback(lines.join("\n\n"));
+            showToast("已複製四幕與整首元曲提示詞！請貼到 Gemini 上產生圖片", "success");
+        }
+
+        function downloadMindMapImage() {
+            if (!currentRecordJSON) return;
+            const canvas = document.getElementById("mindmap-canvas");
+            const link = document.createElement("a");
+            link.download = `天淨沙秋思_概念圖_${currentRecordJSON.student_id}_${currentRecordJSON.student_name}.png`;
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+            showToast("已下載概念圖 PNG 至本機！", "success");
+        }
+
+        function downloadStudentJSON() {
+            if (!currentRecordJSON) return;
+            const blob = new Blob([JSON.stringify(currentRecordJSON, null, 2)], { type: "application/json;charset=utf-8" });
+            const link = document.createElement("a");
+            link.download = `concept_map_${currentRecordJSON.student_id}_${currentRecordJSON.student_name}.json`;
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            showToast("已下載概念圖文字 JSON 至本機！", "success");
+        }
+
+        // ==========================================
+        // 3.5 GitHub 硬碟 (Repository API) 雲端讀寫引擎
+        // ==========================================
+        let ghConfig = {
+            owner: "",
+            repo: "",
+            branch: "main",
+            folder: "student_works",
+            token: ""
+        };
+
+        function initGitHubConfig() {
+            const params = new URLSearchParams(window.location.search);
+            const encoded = params.get("gh");
+            if (encoded) {
+                try {
+                    const decoded = JSON.parse(atob(encoded));
+                    ghConfig = { ...ghConfig, ...decoded };
+                    localStorage.setItem("tjs_gh_config", JSON.stringify(ghConfig));
+                } catch (e) {}
+            } else {
+                const saved = localStorage.getItem("tjs_gh_config");
+                if (saved) {
+                    try {
+                        ghConfig = { ...ghConfig, ...JSON.parse(saved) };
+                    } catch (e) {}
+                }
+            }
+            updateGitHubStatusUI();
+        }
+
+        function toggleGitHubModal(show) {
+            const modal = document.getElementById("github-modal");
+            if (show) {
+                document.getElementById("gh-owner").value = ghConfig.owner || "";
+                document.getElementById("gh-repo").value = ghConfig.repo || "";
+                document.getElementById("gh-branch").value = ghConfig.branch || "main";
+                document.getElementById("gh-folder").value = ghConfig.folder || "student_works";
+                document.getElementById("gh-token").value = ghConfig.token || "";
+                modal.classList.remove("hidden");
+            } else {
+                modal.classList.add("hidden");
+            }
+        }
+
+        function saveGitHubConfig() {
+            ghConfig.owner = document.getElementById("gh-owner").value.trim();
+            ghConfig.repo = document.getElementById("gh-repo").value.trim();
+            ghConfig.branch = document.getElementById("gh-branch").value.trim() || "main";
+            ghConfig.folder = document.getElementById("gh-folder").value.trim().replace(/^\/+|\/+$/g, "") || "student_works";
+            ghConfig.token = document.getElementById("gh-token").value.trim();
+
+            localStorage.setItem("tjs_gh_config", JSON.stringify(ghConfig));
+            updateGitHubStatusUI();
+            toggleGitHubModal(false);
+            showToast("GitHub 硬碟連線設定已儲存！", "success");
+        }
+
+        function updateGitHubStatusUI() {
+            const badge = document.getElementById("gh-status-badge");
+            if (ghConfig.owner && ghConfig.repo && ghConfig.token) {
+                badge.textContent = `已連線至 ${ghConfig.owner}/${ghConfig.repo} (${ghConfig.folder}/)`;
+                badge.className = "text-[#385347]";
+            } else {
+                badge.textContent = "尚未設定 Token（請點右側按鈕設定）";
+                badge.className = "text-amber-700";
+            }
+        }
+
+        function copyMagicShareLink() {
+            const owner = document.getElementById("gh-owner").value.trim();
+            const repo = document.getElementById("gh-repo").value.trim();
+            const branch = document.getElementById("gh-branch").value.trim() || "main";
+            const folder = document.getElementById("gh-folder").value.trim().replace(/^\/+|\/+$/g, "") || "student_works";
+            const token = document.getElementById("gh-token").value.trim();
+
+            if (!owner || !repo || !token) {
+                showToast("請先填寫帳號、儲存庫名稱與 Token 再複製分享連結！", "warning");
+                return;
+            }
+            const payload = btoa(JSON.stringify({ owner, repo, branch, folder, token }));
+            const baseUrl = window.location.href.split("?")[0];
+            const magicUrl = `${baseUrl}?gh=${encodeURIComponent(payload)}`;
+
+            copyTextFallback(magicUrl);
+            showToast("已複製免設定學生分享連結！貼到 LINE 群組即可讓全班直接上傳至你的 GitHub", "success");
+        }
+
+        async function putFileToGitHub(filePath, base64Content, commitMessage) {
+            const apiUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${encodeURI(filePath)}`;
+            const headers = {
+                "Authorization": `Bearer ${ghConfig.token}`,
+                "Accept": "application/vnd.github+json",
+                "Content-Type": "application/json"
+            };
+
+            let sha = null;
+            try {
+                const checkRes = await fetch(`${apiUrl}?ref=${encodeURIComponent(ghConfig.branch)}`, { headers });
+                if (checkRes.ok) {
+                    const existing = await checkRes.json();
+                    sha = existing.sha;
+                }
+            } catch (e) {}
+
+            const body = {
+                message: commitMessage,
+                content: base64Content,
+                branch: ghConfig.branch
+            };
+            if (sha) body.sha = sha;
+
+            const putRes = await fetch(apiUrl, {
+                method: "PUT",
+                headers,
+                body: JSON.stringify(body)
+            });
+
+            if (!putRes.ok) {
+                const errData = await putRes.json().catch(() => ({}));
+                throw new Error(errData.message || `HTTP ${putRes.status}`);
+            }
+            return await putRes.json();
+        }
+
+        function checkGitHubReady() {
+            if (!ghConfig.owner || !ghConfig.repo || !ghConfig.token) {
+                showToast("尚未設定 GitHub 硬碟連線，請先填寫帳號、儲存庫與 Token！", "warning");
+                toggleGitHubModal(true);
+                return false;
+            }
+            return true;
+        }
+
+        function sanitizeFileNamePart(str) {
+            return (str || "unknown").replace(/[\\/:*?"<>|\s]+/g, "_");
+        }
+
+        async function uploadImageToGitHub() {
+            if (!currentRecordJSON) return;
+            if (!checkGitHubReady()) return;
+
+            const btn = document.getElementById("btn-upload-img-gh");
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 上傳概念圖中…`;
+
+            try {
+                const canvas = document.getElementById("mindmap-canvas");
+                const dataUrl = canvas.toDataURL("image/png");
+                const base64Data = dataUrl.split(",")[1];
+                const safeId = sanitizeFileNamePart(currentRecordJSON.student_id);
+                const safeName = sanitizeFileNamePart(currentRecordJSON.student_name);
+                const filePath = `${ghConfig.folder}/images/concept_map_${safeId}_${safeName}.png`;
+
+                await putFileToGitHub(
+                    filePath,
+                    base64Data,
+                    `上傳概念圖：${currentRecordJSON.student_id} ${currentRecordJSON.student_name}`
+                );
+                showToast(`概念圖已成功送出到 GitHub 硬碟（${filePath}）！`, "success");
+            } catch (err) {
+                showToast(`上傳概念圖失敗：${err.message}`, "error");
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function uploadJSONToGitHub() {
+            if (!currentRecordJSON) return false;
+            if (!checkGitHubReady()) return false;
+
+            const btn = document.getElementById("btn-upload-json-gh");
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> 送出 JSON 中…`;
+
+            try {
+                const jsonStr = JSON.stringify(currentRecordJSON, null, 2);
+                const base64Data = btoa(unescape(encodeURIComponent(jsonStr)));
+                const safeId = sanitizeFileNamePart(currentRecordJSON.student_id);
+                const safeName = sanitizeFileNamePart(currentRecordJSON.student_name);
+                const filePath = `${ghConfig.folder}/json/concept_map_${safeId}_${safeName}.json`;
+
+                await putFileToGitHub(
+                    filePath,
+                    base64Data,
+                    `上傳概念圖JSON：${currentRecordJSON.student_id} ${currentRecordJSON.student_name}`
+                );
+                showToast(`概念圖文字 JSON 已成功送出到 GitHub 硬碟！`, "success");
+                return true;
+            } catch (err) {
+                showToast(`送出 JSON 失敗：${err.message}`, "error");
+                return false;
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
+        }
+
+        async function downloadAndUploadJSON() {
+            if (!currentRecordJSON) return;
+            downloadStudentJSON();
+            await uploadJSONToGitHub();
+        }
+
+        // ==========================================
+        // 4. 全班四幕文字雲彙整與雲端同步引擎（強化大小字體與自然錯落感）
+        // ==========================================
+        function submitToClassCloud() {
+            if (!currentRecordJSON) return;
+            upsertSubmission(currentRecordJSON);
+            showToast(`已將「${currentRecordJSON.student_id} ${currentRecordJSON.student_name}」的情緒詞送出至全班文字雲！`, "success");
+        }
+
+        function upsertSubmission(record) {
+            if (!record || !record.answers) return;
+            const idx = classSubmissions.findIndex(
+                item => item.student_id === record.student_id && item.student_name === record.student_name
+            );
+            if (idx >= 0) {
+                classSubmissions[idx] = record;
+            } else {
+                classSubmissions.push(record);
+            }
+            updateClassBadgesAndChips();
+        }
+
+        function updateClassBadgesAndChips() {
+            const count = classSubmissions.length;
+            document.getElementById("class-count-badge").textContent = count;
+            document.getElementById("total-submissions-text").textContent = count;
+
+            const container = document.getElementById("student-chips-container");
+            if (count === 0) {
+                container.innerHTML = `<span class="text-xs text-gray-400 italic">尚未收錄任何學生資料，請從「學生創作端」送出，或從 GitHub / 本地匯入 JSON。</span>`;
+                return;
+            }
+            container.innerHTML = classSubmissions.map(s => `
+                <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-medium bg-[#EFE8DA] text-[#3E3228] border border-[#D5C8B4]">
+                    <i class="fa-solid fa-user-check text-[#4A6B5D]"></i> ${s.student_id} ${s.student_name}
+                </span>
+            `).join("");
+        }
+
+        async function fetchAllJSONFromGitHub() {
+            if (!checkGitHubReady()) return;
+
+            const folderPath = `${ghConfig.folder}/json`;
+            const listUrl = `https://api.github.com/repos/${ghConfig.owner}/${ghConfig.repo}/contents/${encodeURI(folderPath)}?ref=${encodeURIComponent(ghConfig.branch)}`;
+            const headers = {
+                "Authorization": `Bearer ${ghConfig.token}`,
+                "Accept": "application/vnd.github+json"
+            };
+
+            showToast("正在連線至 GitHub 硬碟讀取全班 JSON…", "info");
+
+            try {
+                const res = await fetch(listUrl, { headers });
+                if (!res.ok) {
+                    if (res.status === 404) {
+                        throw new Error(`找不到資料夾 ${folderPath}，可能尚未有同學送出 JSON。`);
+                    }
+                    throw new Error(`讀取失敗 (HTTP ${res.status})`);
+                }
+
+                const files = await res.json();
+                const jsonFiles = Array.isArray(files) ? files.filter(f => f.name.endsWith(".json")) : [];
+
+                if (jsonFiles.length === 0) {
+                    showToast("GitHub 硬碟中目前沒有任何 .json 紀錄檔。", "warning");
+                    return;
+                }
+
+                let loadedCount = 0;
+                for (const file of jsonFiles) {
+                    const fileRes = await fetch(file.url, { headers });
+                    if (fileRes.ok) {
+                        const fileMeta = await fileRes.json();
+                        const decodedStr = decodeURIComponent(escape(atob(fileMeta.content.replace(/\n/g, ""))));
+                        const recordObj = JSON.parse(decodedStr);
+                        upsertSubmission(recordObj);
+                        loadedCount++;
+                    }
+                }
+
+                renderAllClassWordClouds();
+                showToast(`已成功從 GitHub 硬碟載入 ${loadedCount} 份同學的 JSON 紀錄！`, "success");
+            } catch (err) {
+                showToast(`GitHub 同步失敗：${err.message}`, "error");
+            }
+        }
+
+        async function handleBatchJSONUpload(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            let loaded = 0;
+            for (const file of files) {
+                try {
+                    const text = await file.text();
+                    const obj = JSON.parse(text);
+                    if (obj && obj.answers) {
+                        upsertSubmission(obj);
+                        loaded++;
+                    }
+                } catch (e) {}
+            }
+            event.target.value = "";
+            renderAllClassWordClouds();
+            showToast(`已成功匯入 ${loaded} 份本地 JSON 檔案！`, "success");
+        }
+
+        function loadSampleClassData() {
+            const samples = [
+                { id: "801-01", name: "陳思遠", s1: "蕭瑟 蒼涼 孤獨 失去生機 黃昏淒涼", s2: "溫馨 團聚 樂景襯哀情 思鄉 平靜", s3: "漫長漂泊 寒風刺骨 疲憊不堪 艱辛", s4: "日落焦慮 斷腸悲傷 漂泊天涯 思鄉之痛" },
+                { id: "801-02", name: "林語晴", s1: "荒涼 死寂 枯萎 孤單 壓抑沉重", s2: "溫暖炊煙 安詳 幸福家庭 反襯孤寂", s3: "無盡旅途 蕭瑟西風 瘦馬疲憊 孤身趕路", s4: "黃昏無助 離鄉背井 肝腸寸斷 孤寂" },
+                { id: "801-03", name: "張宇軒", s1: "蒼老 纏繞束縛 黃昏鴉鳴 悲涼", s2: "小橋流水 寧靜 歸宿 對比強烈 羨慕", s3: "荒涼古道 刺骨寒風 同病相憐 艱難前行", s4: "夕陽西沉 歸期無望 遊子悲痛 天涯漂泊" },
+                { id: "801-04", name: "王品妍", s1: "蕭瑟秋意 凋零 寂寞 暮色沉沉", s2: "溫馨人家 炊煙裊裊 溫暖 思念家鄉", s3: "遙遠古道 冷風吹拂 消瘦疲累 孤苦", s4: "日暮途窮 極度悲傷 思鄉情切 孤獨" },
+                { id: "801-05", name: "李承翰", s1: "枯萎無力 滄桑 淒涼 孤獨感", s2: "安寧祥和 團圓 溫暖歸宿 樂景襯哀情", s3: "漫長孤寂 寒風阻礙 疲憊 漂泊無依", s4: "黃昏焦慮 斷腸悲痛 流落天涯 思鄉" },
+                { id: "801-06", name: "黃子涵", s1: "荒蕪 蕭瑟 烏鴉悲鳴 沉重憂鬱", s2: "清澈流水 溫馨家庭 幸福 強烈對比", s3: "荒涼道路 蕭瑟秋風 瘦弱疲憊 艱辛", s4: "夕陽餘暉 歸家無望 悲傷欲絕 漂泊" },
+                { id: "801-07", name: "吳柏睿", s1: "乾枯糾結 蒼老孤寂 黃昏 淒冷", s2: "純樸鄉村 溫暖燈火 團聚 思鄉之情", s3: "無盡古道 刺骨西風 疲憊不堪 孤單", s4: "一天將盡 孤身天涯 斷腸之痛 思鄉" },
+                { id: "801-08", name: "周采潔", s1: "失去生機 滄桑感 淒涼 孤寂", s2: "寧靜安詳 炊煙 歸宿感 反襯悲哀", s3: "荒涼漫長 寒冷秋風 瘦馬無力 艱苦", s4: "日落時分 離愁別緒 斷腸人 漂泊天涯" },
+                { id: "801-09", name: "蔡宗霖", s1: "蕭瑟 枯萎 孤鴉 荒涼沉鬱", s2: "小橋流水 溫暖人家 團圓 羨慕思鄉", s3: "古道蒼茫 西風凜冽 疲憊 漂泊旅人", s4: "夕陽西下 悲傷孤寂 天涯遊子 思鄉" },
+                { id: "801-10", name: "許雅筑", s1: "纏繞束縛 歲月滄桑 暮鴉 悲涼", s2: "溫馨 祥和 家人團聚 樂景襯哀情", s3: "漫長旅途 寒風刺骨 同病相憐 疲累", s4: "黃昏無助 思鄉心切 肝腸寸斷 孤獨" },
+                { id: "801-11", name: "鄭宇哲", s1: "荒涼 蕭瑟 孤獨 死氣沉沉", s2: "平靜流水 溫暖屋舍 歸宿 對比", s3: "人煙稀少 蕭瑟西風 瘦馬 艱辛前行", s4: "日暮西沉 漂泊無依 悲痛欲絕 思鄉" },
+                { id: "801-12", name: "謝依庭", s1: "枯藤糾結 老樹滄桑 昏鴉 淒涼", s2: "溫暖炊煙 安寧 團聚 思念故鄉", s3: "荒涼古道 冷風 疲憊不堪 孤寂旅途", s4: "夕陽 歸期無望 斷腸悲傷 天涯漂泊" },
+                { id: "801-13", name: "郭俊廷", s1: "蕭瑟 凋零 黃昏 孤單寂寞", s2: "溫馨 幸福家庭 寧靜 反襯哀愁", s3: "漫長漂泊 寒風 消瘦疲憊 艱難", s4: "日落 孤身一人 思鄉之痛 斷腸" },
+                { id: "801-14", name: "曾郁雯", s1: "蒼涼 失去生機 淒冷 壓抑", s2: "小橋流水 溫暖歸宿 團圓 思鄉", s3: "古道漫長 西風刺骨 疲憊 孤苦無依", s4: "夕陽西下 悲傷欲絕 流落天涯 思鄉" },
+                { id: "801-15", name: "洪子翔", s1: "枯萎 孤寂 暮色 蕭瑟悲涼", s2: "安詳溫馨 炊煙 家人團聚 樂景襯哀情", s3: "荒涼道路 寒風 瘦馬疲累 漂泊", s4: "黃昏焦慮 斷腸人 遠離故鄉 孤寂" }
+            ];
+
+            samples.forEach(item => {
+                upsertSubmission({
+                    record_id: "SAMPLE_" + item.id,
+                    student_id: item.id,
+                    student_name: item.name,
+                    poem_title: "天淨沙・秋思",
+                    author: "馬致遠",
+                    answers: {
+                        kuten: item.s1,
+                        scene1_overall: item.s1,
+                        xiaoqiao: item.s2,
+                        scene2_overall: item.s2,
+                        gudao: item.s3,
+                        scene3_overall: item.s3,
+                        xiyang: item.s4,
+                        scene4_overall: item.s4
+                    },
+                    submitted_at_utc: new Date().toISOString()
+                });
+            });
+
+            renderAllClassWordClouds();
+            showToast("已載入 15 份全班示範資料並生成四幕情緒文字雲！", "success");
+        }
+
+        function exportMergedClassJSON() {
+            if (classSubmissions.length === 0) {
+                showToast("目前沒有可匯出的全班資料！", "warning");
+                return;
+            }
+            const payload = {
+                exported_at_utc: new Date().toISOString(),
+                total_submissions: classSubmissions.length,
+                submissions: classSubmissions
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+            const link = document.createElement("a");
+            link.download = `天淨沙秋思_全班彙整_${classSubmissions.length}份.json`;
+            link.href = URL.createObjectURL(blob);
+            link.click();
+            showToast("已匯出全班彙整 JSON 檔案！", "success");
+        }
+
+        function resetClassCloudData() {
+            classSubmissions = [];
+            updateClassBadgesAndChips();
+            renderAllClassWordClouds();
+            showToast("已清空目前文字雲牆資料", "warning");
+        }
+
+        function extractChineseWordFreq(texts) {
+            const stopwords = new Set([
+                "的", "了", "在", "是", "我", "有", "和", "就", "不", "人", "都", "一", "一個",
+                "上", "也", "很", "到", "說", "要", "去", "你", "會", "著", "沒有", "看", "好",
+                "自己", "這", "那", "他", "她", "它", "們", "什麼", "怎麼", "因為", "所以", "但是",
+                "讓", "給", "被", "把", "從", "向", "對", "與", "及", "而", "或", "感覺", "覺得",
+                "代表", "含義", "整體", "畫面", "場景", "一種", "非常", "比較", "可能", "像是",
+                "例如", "尚未", "填寫", "以及", "之中", "裡面", "出來", "起來", "越", "更", "卻",
+                "象徵", "展現", "呈現", "透過", "讓人", "感到"
+            ]);
+
+            const freqMap = {};
+            const addToken = (raw) => {
+                const w = raw.trim();
+                if (w.length >= 2 && w.length <= 6 && !stopwords.has(w)) {
+                    freqMap[w] = (freqMap[w] || 0) + 1;
+                }
+            };
+
+            texts.filter(Boolean).forEach(sentence => {
+                const chunks = sentence.split(/[，。、；！？\s,./]+/);
+                chunks.forEach(chunk => {
+                    const clean = chunk.trim();
+                    if (!clean) return;
+                    if (clean.length >= 2 && clean.length <= 5) {
+                        addToken(clean);
+                    } else if (typeof Intl !== "undefined" && Intl.Segmenter) {
+                        const segmenter = new Intl.Segmenter("zh-TW", { granularity: "word" });
+                        for (const seg of segmenter.segment(clean)) {
+                            if (seg.isWordLike) addToken(seg.segment);
+                        }
+                    } else {
+                        const tokens = clean.match(/[\u4e00-\u9fa5]{2,4}/g) || [];
+                        tokens.forEach(addToken);
+                    }
+                });
+            });
+
+            return Object.entries(freqMap).sort((a, b) => b[1] - a[1]);
+        }
+
+        function renderAllClassWordClouds() {
+            const sceneCollectors = [
+                {
+                    idx: 1,
+                    keys: ["kuten", "laoshu", "hunya", "scene1_overall"],
+                    palette: ["#2B2118", "#5C4D3C", "#8C6D46", "#3E3228", "#A67C46"]
+                },
+                {
+                    idx: 2,
+                    keys: ["xiaoqiao", "liushui", "renjia", "scene2_overall"],
+                    palette: ["#1F3A2E", "#385347", "#4A6B5D", "#2E6F56", "#648C7A"]
+                },
+                {
+                    idx: 3,
+                    keys: ["gudao", "xifeng", "shouma", "scene3_overall"],
+                    palette: ["#5C2E0E", "#8A4F26", "#B06835", "#7F4F24", "#C2824E"]
+                },
+                {
+                    idx: 4,
+                    keys: ["xiyang", "duanchang", "scene4_overall"],
+                    palette: ["#5E1C12", "#8C3324", "#B8432E", "#7A3528", "#D15A45"]
+                }
+            ];
+
+            sceneCollectors.forEach(sc => {
+                const canvas = document.getElementById(`wc-canvas-${sc.idx}`);
+                const emptyOverlay = document.getElementById(`wc-empty-${sc.idx}`);
+                const countLabel = document.getElementById(`wc-count-${sc.idx}`);
+                const topLabel = document.getElementById(`wc-top-${sc.idx}`);
+
+                const texts = [];
+                classSubmissions.forEach(sub => {
+                    if (!sub.answers) return;
+                    sc.keys.forEach(k => {
+                        if (sub.answers[k]) texts.push(sub.answers[k]);
+                    });
+                });
+
+                const sortedFreq = extractChineseWordFreq(texts);
+                countLabel.textContent = `詞彙數：${sortedFreq.length}`;
+
+                if (sortedFreq.length === 0) {
+                    const ctx = canvas.getContext("2d");
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    emptyOverlay.classList.remove("hidden");
+                    topLabel.textContent = "高頻關鍵詞：—";
+                    return;
+                }
+
+                emptyOverlay.classList.add("hidden");
+                const top5 = sortedFreq.slice(0, 5).map(([w, c]) => `${w}(${c})`).join("、");
+                topLabel.textContent = `高頻關鍵詞：${top5}`;
+
+                const maxCount = sortedFreq[0][1];
+                const minCount = sortedFreq[sortedFreq.length - 1][1];
+
+                const list = sortedFreq.slice(0, 55).map(([word, count], rank) => {
+                    let ratio = maxCount === minCount
+                        ? Math.max(0.15, 1 - rank * 0.06)
+                        : (count - minCount) / (maxCount - minCount);
+                    const curved = Math.pow(ratio, 1.35);
+                    const size = Math.round(13 + curved * 49);
+                    return [word, size];
+                });
+
+                WordCloud(canvas, {
+                    list: list,
+                    fontFamily: "'Noto Serif TC', 'Noto Sans TC', sans-serif",
+                    fontWeight: function (word, weight) {
+                        return weight >= 32 ? "900" : (weight >= 22 ? "700" : "500");
+                    },
+                    color: function (word, weight) {
+                        if (weight >= 38) return sc.palette[0];
+                        return sc.palette[Math.floor(Math.random() * sc.palette.length)];
+                    },
+                    rotateRatio: 0.45,
+                    rotationSteps: 2,
+                    minRotation: -Math.PI / 2,
+                    maxRotation: 0,
+                    backgroundColor: "transparent",
+                    gridSize: 5,
+                    ellipticity: 0.68,
+                    shuffle: true,
+                    drawOutOfBound: false,
+                    shrinkToFit: true
+                });
+            });
+        }
+    </script>
+</body>
+</html>
